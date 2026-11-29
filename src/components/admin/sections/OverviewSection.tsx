@@ -2,7 +2,7 @@
 
 import type { SiteData } from "@/data/site-types";
 import { SectionCard } from "../fields";
-import { Users, ScrollText, ShoppingBag, ListOrdered, Database } from "lucide-react";
+import { Users, ScrollText, ShoppingBag, ListOrdered, Database, Film } from "lucide-react";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
@@ -29,6 +29,7 @@ export function OverviewSection({
 }: OverviewSectionProps) {
   const stats = [
     { label: "أعضاء", value: site.members.length, icon: Users },
+    { label: "فيديوهات", value: (site.videos ?? []).length, icon: Film },
     { label: "قوانين", value: site.rules.length, icon: ScrollText },
     { label: "منتجات", value: site.shopProducts.length, icon: ShoppingBag },
     { label: "خطوات انضمام", value: site.joinSteps.length, icon: ListOrdered },
@@ -52,7 +53,7 @@ export function OverviewSection({
         title="نظرة عامة"
         subtitle={`${site.gang.name} · ${site.gang.tagline} · v${site.version}`}
       >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
           {stats.map((s) => {
             const Icon = s.icon;
             return (

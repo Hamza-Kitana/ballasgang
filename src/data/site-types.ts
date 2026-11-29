@@ -67,6 +67,14 @@ export type ShopProduct = {
   meta: Localized;
 };
 
+export type GangVideo = {
+  id: string;
+  youtubeUrl: string;
+  title: Localized;
+  blurb: Localized;
+  featured?: boolean;
+};
+
 export type SiteContent = {
   powerWord: Localized;
   loadingLabel: Localized;
@@ -102,6 +110,7 @@ export type SiteData = {
   rules: GangRule[];
   joinSteps: JoinStep[];
   shopProducts: ShopProduct[];
+  videos: GangVideo[];
   settings: SiteSettings;
   content: SiteContent;
 };

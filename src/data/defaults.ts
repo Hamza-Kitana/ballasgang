@@ -19,6 +19,21 @@ export function buildDefaultSiteData(): SiteData {
     rules: structuredClone(gangRules),
     joinSteps: structuredClone(joinSteps),
     shopProducts: structuredClone(seedShop),
+    videos: [
+      {
+        id: "purple-dynasty-reel",
+        youtubeUrl: "https://www.youtube.com/watch?v=-v1nh3KeKAM",
+        title: {
+          ar: "ريل السلالة البنفسجية",
+          en: "Purple Dynasty Reel",
+        },
+        blurb: {
+          ar: "أجواء Ballas في الشارع — المشهد الرسمي للعصابة.",
+          en: "Ballas street atmosphere — the official set reel.",
+        },
+        featured: true,
+      },
+    ],
     settings: {
       bgVideoId: "-v1nh3KeKAM",
       musicTrackId: "7j06hETnyzc",

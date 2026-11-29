@@ -48,3 +48,27 @@ export function youtubeWatchUrl(idOrUrl: string): string | null {
   const id = extractYoutubeId(idOrUrl);
   return id ? `https://www.youtube.com/watch?v=${id}` : null;
 }
+
+export function youtubeThumbUrl(idOrUrl: string, quality: "hq" | "mq" | "sd" = "hq"): string | null {
+  const id = extractYoutubeId(idOrUrl);
+  if (!id) return null;
+  const map = {
+    hq: "hqdefault",
+    mq: "mqdefault",
+    sd: "sddefault",
+  } as const;
+  return `https://i.ytimg.com/vi/${id}/${map[quality]}.jpg`;
+}
+
+export function youtubeEmbedUrl(idOrUrl: string, opts?: { autoplay?: boolean; mute?: boolean }) {
+  const id = extractYoutubeId(idOrUrl);
+  if (!id) return null;
+  const params = new URLSearchParams({
+    rel: "0",
+    modestbranding: "1",
+    playsinline: "1",
+  });
+  if (opts?.autoplay) params.set("autoplay", "1");
+  if (opts?.mute) params.set("mute", "1");
+  return `https://www.youtube.com/embed/${id}?${params.toString()}`;
+}

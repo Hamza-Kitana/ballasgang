@@ -12,6 +12,7 @@ import {
   Settings,
   FileText,
   Shield,
+  Film,
   Menu,
   X,
   LogOut,
@@ -24,6 +25,7 @@ export type AdminSectionId =
   | "overview"
   | "gang"
   | "members"
+  | "videos"
   | "rules"
   | "shop"
   | "join"
@@ -34,6 +36,7 @@ const NAV: { id: AdminSectionId; label: string; labelAr: string; icon: typeof La
   { id: "overview", label: "Overview", labelAr: "نظرة عامة", icon: LayoutDashboard },
   { id: "gang", label: "Gang", labelAr: "العصابة", icon: Shield },
   { id: "members", label: "Members", labelAr: "الأعضاء", icon: Users },
+  { id: "videos", label: "Videos", labelAr: "فيديوهات", icon: Film },
   { id: "rules", label: "Rules", labelAr: "القوانين", icon: ScrollText },
   { id: "shop", label: "Shop", labelAr: "المتجر", icon: ShoppingBag },
   { id: "join", label: "Join", labelAr: "الانضمام", icon: UserPlus },

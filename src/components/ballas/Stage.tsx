@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { HomePanel } from "@/components/ballas/panels/HomePanel";
 import { MembersPanel } from "@/components/ballas/panels/MembersPanel";
 import { LivePanel } from "@/components/ballas/panels/LivePanel";
+import { VideosPanel } from "@/components/ballas/panels/VideosPanel";
 import { RulesPanel } from "@/components/ballas/panels/RulesPanel";
 import { ShopPanel } from "@/components/ballas/panels/ShopPanel";
 import { JoinPanel } from "@/components/ballas/panels/JoinPanel";
@@ -10,7 +11,7 @@ import { BallasLogo } from "@/components/ballas/BallasLogo";
 import { LanguageToggle } from "@/components/ballas/LanguageToggle";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
-const tabIds = ["home", "members", "live", "rules", "shop", "join"] as const;
+const tabIds = ["home", "members", "live", "videos", "rules", "shop", "join"] as const;
 type TabId = (typeof tabIds)[number];
 
 type TransitionState = {
@@ -32,6 +33,7 @@ export function Stage() {
     { id: "home" as const, label: t.nav.home },
     { id: "members" as const, label: t.nav.members },
     { id: "live" as const, label: t.nav.live },
+    { id: "videos" as const, label: t.nav.videos },
     { id: "rules" as const, label: t.nav.rules },
     { id: "shop" as const, label: t.nav.shop },
     { id: "join" as const, label: t.nav.join },
@@ -248,6 +250,8 @@ function renderPanel(tab: TabId, goTo: (next: TabId) => void) {
       return <MembersPanel />;
     case "live":
       return <LivePanel />;
+    case "videos":
+      return <VideosPanel />;
     case "rules":
       return <RulesPanel />;
     case "shop":

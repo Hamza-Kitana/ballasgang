@@ -54,6 +54,14 @@ const shopProductSchema = z.object({
   meta: localizedSchema,
 });
 
+const gangVideoSchema = z.object({
+  id: z.string().min(1),
+  youtubeUrl: z.string().min(1),
+  title: localizedSchema,
+  blurb: localizedSchema,
+  featured: z.boolean().optional(),
+});
+
 export const siteDataSchema = z.object({
   version: z.number(),
   updatedAt: z.string(),
@@ -70,6 +78,7 @@ export const siteDataSchema = z.object({
   rules: z.array(ruleSchema),
   joinSteps: z.array(joinStepSchema),
   shopProducts: z.array(shopProductSchema),
+  videos: z.array(gangVideoSchema).default([]),
   settings: z.object({
     bgVideoId: z.string(),
     musicTrackId: z.string(),
@@ -88,5 +97,9 @@ export const siteDataSchema = z.object({
 });
 
 export function parseSiteData(input: unknown) {
-  return siteDataSchema.parse(input);
+  const normalized =
+    input && typeof input === "object"
+      ? { videos: [], ...(input as Record<string, unknown>) }
+      : input;
+  return siteDataSchema.parse(normalized);
 }
