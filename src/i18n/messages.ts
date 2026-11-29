@@ -67,7 +67,7 @@ export const messages = {
     videos: {
       eyebrow: "سينما العصابة",
       title: "فيديوهات Ballas",
-      subtitle: "اضغط أي كرت — الفيديو يفتح داخل الموقع ويشتغل مباشرة.",
+      subtitle: "اضغط الكرت ويفتح الفيديو جوّا الموقع.",
       countLabel: "فيديو",
       nowPlaying: "الآن على المسرح",
       library: "مكتبة العصابة",
@@ -295,7 +295,7 @@ export const messages = {
     videos: {
       eyebrow: "Set cinema",
       title: "Ballas Videos",
-      subtitle: "Tap any card — the video opens on-site and plays right away.",
+      subtitle: "Tap a card to open the video inside the site.",
       countLabel: "videos",
       nowPlaying: "Now on stage",
       library: "Gang library",
