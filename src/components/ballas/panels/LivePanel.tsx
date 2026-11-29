@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { LiveCard } from "@/components/ballas/LiveCard";
+import { LiveTheater } from "@/components/ballas/LiveTheater";
 import { PanelChrome } from "@/components/ballas/PanelChrome";
 import { useSiteData } from "@/data/SiteDataProvider";
-import { getLiveMembers, getOnlineMembers } from "@/data/site-types";
+import { getLiveMembers, getOnlineMembers, type GangMember } from "@/data/site-types";
 import { fill, useLanguage } from "@/i18n/LanguageProvider";
 
 export function LivePanel() {
@@ -10,6 +12,7 @@ export function LivePanel() {
   const live = getLiveMembers(data.members);
   const online = getOnlineMembers(data.members);
   const discordUrl = data.gang.discordUrl;
+  const [active, setActive] = useState<GangMember | null>(null);
 
   return (
     <div className="flex h-full w-full flex-col">
@@ -38,7 +41,7 @@ export function LivePanel() {
               <h3 className="font-display mt-2 text-[clamp(1.5rem,4vw,2.2rem)] leading-none tracking-[0.05em] text-white">
                 {t.live.bannerTitle}
               </h3>
-              <p className="mt-1.5 max-w-2xl text-xs text-white/75 sm:text-sm">
+              <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-white/75 sm:text-sm">
                 {t.live.bannerBody}
               </p>
             </div>
@@ -55,7 +58,12 @@ export function LivePanel() {
         ) : (
           <div className="grid w-full gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {live.map((member, index) => (
-              <LiveCard key={member.id} member={member} index={index} />
+              <LiveCard
+                key={member.id}
+                member={member}
+                index={index}
+                onOpen={setActive}
+              />
             ))}
           </div>
         )}
@@ -86,6 +94,12 @@ export function LivePanel() {
           </div>
         </section>
       </div>
+
+      <LiveTheater
+        member={active}
+        open={Boolean(active)}
+        onClose={() => setActive(null)}
+      />
     </div>
   );
 }
