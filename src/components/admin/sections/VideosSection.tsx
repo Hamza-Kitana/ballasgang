@@ -207,7 +207,7 @@ export function VideosSection({ site, onPatch }: VideosSectionProps) {
               <div className="space-y-5 py-2">
                 <Field
                   label="رابط يوتيوب"
-                  hint="الصق الرابط كامل مثل https://www.youtube.com/watch?v=xxxxx"
+                  hint="رابط يوتيوب كامل. مهم: خلّي التضمين مسموح من إعدادات يوتيوب عشان يشتغل داخل الموقع."
                 >
                   <Input
                     className={adminFieldClass}
