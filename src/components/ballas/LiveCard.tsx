@@ -100,12 +100,6 @@ export function LiveCard({ member, index = 0, paused = false, onOpen }: LiveCard
           {viewers.toLocaleString()}
         </div>
 
-        <div className="absolute inset-0 z-10 flex items-center justify-center opacity-90 transition group-hover:opacity-100">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/35 bg-black/45 text-base text-white backdrop-blur-md transition duration-300 group-hover:scale-110 group-hover:bg-red-500/95">
-            ▶
-          </span>
-        </div>
-
         <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 to-transparent px-3.5 pb-3 pt-8">
           <p className="text-[10px] font-semibold tracking-[0.18em] text-red-200/90 uppercase">
             {t.live.tapWatch}

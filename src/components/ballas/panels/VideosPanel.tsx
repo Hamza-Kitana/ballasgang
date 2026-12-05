@@ -149,11 +149,6 @@ export function VideosPanel() {
                       ) : null}
                     </div>
 
-                    <div className="absolute inset-0 z-10 flex items-center justify-center opacity-90 transition group-hover:opacity-100">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/35 bg-black/45 text-base text-white backdrop-blur-md transition duration-300 group-hover:scale-110 group-hover:bg-primary/90">
-                        ▶
-                      </span>
-                    </div>
                   </div>
 
                   <div className="space-y-1 p-3.5">
