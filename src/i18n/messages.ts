@@ -212,7 +212,7 @@ export const messages = {
       ctaLead: "جاهز تدخل Ballas؟",
       ctaBody: "التقديم من الديسكورد فقط. افتح تذكرة، والقيادة تراجع بهدوء.",
       applyNote: "ما في قبول عشوائي داخل المدينة",
-      rules: ["RP جاد", "ولاء", "بنفسجي", "احترام القوانين"],
+      rules: ["RP جاد", "ولاء", "Ballas", "احترام القوانين"],
     },
     status: {
       live: "بث",
@@ -461,7 +461,7 @@ export const messages = {
       ctaLead: "Ready to join Ballas?",
       ctaBody: "Discord-only applications. Open a ticket — leadership reviews calmly.",
       applyNote: "No random in-city acceptances",
-      rules: ["Serious RP", "Loyalty", "Purple", "Respect the laws"],
+      rules: ["Serious RP", "Loyalty", "Ballas", "Respect the laws"],
     },
     status: {
       live: "Live",
