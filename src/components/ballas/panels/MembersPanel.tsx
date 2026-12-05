@@ -42,46 +42,38 @@ function SectionLabel({
   );
 }
 
-function TreeFork({ childrenCount }: { childrenCount: number }) {
-  return (
-    <div className="ballas-org-fork" aria-hidden data-count={childrenCount}>
-      <span className="ballas-org-fork-stem" />
-      <span className="ballas-org-fork-bar" />
-    </div>
-  );
+function peerCols(count: number) {
+  if (count <= 1) return "max-w-lg grid-cols-1";
+  if (count === 2) return "max-w-4xl grid-cols-2";
+  if (count === 3) return "max-w-5xl grid-cols-3";
+  if (count === 4) return "max-w-6xl grid-cols-2 sm:grid-cols-4";
+  return "max-w-6xl grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 }
 
-function FeaturedTree({ members }: { members: GangMember[] }) {
-  const crown = members[0];
-  const under = members.slice(1);
-  if (!crown) return null;
+/** Same org tier = same row. 2 bosses / 3 co-bosses sit side by side. */
+function FeaturedPeers({ members }: { members: GangMember[] }) {
+  if (members.length === 0) return null;
+
+  if (members.length === 1) {
+    return (
+      <div className="ballas-org-peers mx-auto w-full max-w-lg">
+        <MemberCard member={members[0]!} index={0} featured />
+      </div>
+    );
+  }
 
   return (
-    <div className="ballas-org-pyramid flex w-full flex-col items-center">
-      <div className="ballas-org-crown w-full max-w-md sm:max-w-lg">
-        <MemberCard member={crown} index={0} featured />
-      </div>
-
-      {under.length > 0 ? (
-        <>
-          <TreeFork childrenCount={under.length} />
-          <div
-            className={cn(
-              "ballas-org-under mx-auto grid w-full justify-items-center gap-3",
-              under.length === 1 && "max-w-md grid-cols-1",
-              under.length === 2 && "max-w-4xl grid-cols-1 sm:grid-cols-2",
-              under.length >= 3 && "max-w-5xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
-            )}
-          >
-            {under.map((member, index) => (
-              <div key={member.id} className="ballas-org-under-slot w-full max-w-sm">
-                <span className="ballas-org-under-drop" aria-hidden />
-                <MemberCard member={member} index={index + 1} />
-              </div>
-            ))}
-          </div>
-        </>
-      ) : null}
+    <div
+      className={cn(
+        "ballas-org-peers mx-auto grid w-full justify-items-stretch gap-2.5 sm:gap-3",
+        peerCols(members.length),
+      )}
+    >
+      {members.map((member, index) => (
+        <div key={member.id} className="min-w-0 w-full">
+          <MemberCard member={member} index={index} featured peer />
+        </div>
+      ))}
     </div>
   );
 }
@@ -158,7 +150,7 @@ export function MembersPanel() {
                     />
 
                     {featured ? (
-                      <FeaturedTree members={level.members} />
+                      <FeaturedPeers members={level.members} />
                     ) : (
                       <CompactRow members={level.members} />
                     )}

@@ -2392,82 +2392,12 @@ html[lang="ar"] .ballas-power-word {
   padding: 0.35rem 0 1rem;
 }
 
-.ballas-org-pyramid {
+.ballas-org-peers {
   width: 100%;
 }
 
-.ballas-org-crown {
-  position: relative;
-  z-index: 2;
-}
-
-.ballas-org-fork {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  margin-top: 0.15rem;
-}
-
-.ballas-org-fork-stem {
-  width: 2px;
-  height: 1.35rem;
-  background: linear-gradient(
-    180deg,
-    oklch(0.64 0.28 305 / 0.25),
-    oklch(0.64 0.28 305 / 0.95)
-  );
-  box-shadow: 0 0 14px oklch(0.64 0.28 305 / 0.4);
-}
-
-.ballas-org-fork-bar {
-  width: min(72%, 34rem);
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    oklch(0.64 0.28 305 / 0.85) 12%,
-    oklch(0.64 0.28 305 / 0.85) 88%,
-    transparent 100%
-  );
-  box-shadow: 0 0 14px oklch(0.64 0.28 305 / 0.35);
-}
-
-.ballas-org-fork[data-count="1"] .ballas-org-fork-bar {
-  width: 2px;
-  background: oklch(0.64 0.28 305 / 0.9);
-}
-
-.ballas-org-under {
-  position: relative;
-  margin-top: 0;
-  padding-top: 0.15rem;
-}
-
-.ballas-org-under-slot {
-  position: relative;
-  padding-top: 1.15rem;
-}
-
-.ballas-org-under-drop {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 2px;
-  height: 1.15rem;
-  transform: translateX(-50%);
-  background: linear-gradient(
-    180deg,
-    oklch(0.64 0.28 305 / 0.95),
-    oklch(0.64 0.28 305 / 0.25)
-  );
-  box-shadow: 0 0 12px oklch(0.64 0.28 305 / 0.35);
-}
-
-@media (max-width: 639px) {
-  .ballas-org-fork-bar {
-    width: min(86%, 22rem);
-  }
+.ballas-member-card-peer {
+  height: 100%;
 }
 
 /* ── Ballas Rules cards ── */

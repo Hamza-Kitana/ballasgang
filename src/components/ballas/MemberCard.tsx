@@ -7,6 +7,8 @@ type MemberCardProps = {
   member: GangMember;
   index?: number;
   featured?: boolean;
+  /** Keep featured styling but always vertical — for peers in one org tier. */
+  peer?: boolean;
   compact?: boolean;
 };
 
@@ -14,16 +16,21 @@ export function MemberCard({
   member,
   index = 0,
   featured = false,
+  peer = false,
   compact = false,
 }: MemberCardProps) {
   const { t, locale } = useLanguage();
+  const wideFeatured = featured && !peer;
 
   return (
     <article
       className={cn(
         "ballas-member-card group relative block overflow-hidden",
         "ballas-rise transition duration-300 hover:-translate-y-1.5",
-        featured ? "rounded-[1.5rem] ballas-member-card-featured" : "rounded-[1.15rem]",
+        featured || peer
+          ? "rounded-[1.5rem] ballas-member-card-featured"
+          : "rounded-[1.15rem]",
+        peer && "ballas-member-card-peer",
         compact && "ballas-member-card-compact",
       )}
       style={
@@ -36,14 +43,16 @@ export function MemberCard({
       <div
         className={cn(
           "flex h-full",
-          featured ? "flex-col md:flex-row" : "flex-col",
+          wideFeatured ? "flex-col md:flex-row" : "flex-col",
         )}
       >
         <div
           className={cn(
             "relative shrink-0 overflow-hidden",
-            featured && "aspect-[16/11] md:aspect-auto md:w-[48%] md:min-h-[280px] lg:min-h-[320px]",
-            !featured && !compact && "aspect-[5/4]",
+            wideFeatured &&
+              "aspect-[16/11] md:aspect-auto md:w-[48%] md:min-h-[280px] lg:min-h-[320px]",
+            peer && "aspect-[4/5]",
+            !featured && !peer && !compact && "aspect-[5/4]",
             compact && "aspect-[4/3]",
           )}
         >
@@ -87,7 +96,13 @@ export function MemberCard({
         <div
           className={cn(
             "ballas-member-body relative flex min-w-0 flex-1 flex-col justify-between",
-            featured ? "gap-4 p-5 sm:p-6 md:p-7" : compact ? "gap-2 p-2.5 sm:p-3" : "gap-2.5 p-3.5 sm:p-5",
+            wideFeatured
+              ? "gap-4 p-5 sm:p-6 md:p-7"
+              : peer
+                ? "gap-2.5 p-3 sm:p-4"
+                : compact
+                  ? "gap-2 p-2.5 sm:p-3"
+                  : "gap-2.5 p-3.5 sm:p-5",
           )}
         >
           <div className="text-start">
@@ -106,8 +121,9 @@ export function MemberCard({
             <h3
               className={cn(
                 "font-display mt-1 leading-none tracking-[0.04em] text-white",
-                featured && "text-[clamp(2.35rem,6vw,3.6rem)]",
-                !featured && !compact && "text-[clamp(1.55rem,7vw,2.4rem)]",
+                wideFeatured && "text-[clamp(2.35rem,6vw,3.6rem)]",
+                peer && "text-[clamp(1.35rem,3.2vw,2rem)]",
+                !featured && !peer && !compact && "text-[clamp(1.55rem,7vw,2.4rem)]",
                 compact && "text-[clamp(1.05rem,3.8vw,1.45rem)]",
               )}
             >
