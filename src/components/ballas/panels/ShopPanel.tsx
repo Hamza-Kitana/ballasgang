@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSiteData } from "@/data/SiteDataProvider";
 import {
   loc,
@@ -34,8 +34,8 @@ function ProductCard({
 }) {
   return (
     <article
-      className="ballas-rise ballas-shop-card group relative overflow-hidden"
-      style={{ animationDelay: `${index * 40}ms` }}
+      className="ballas-shop-card group relative overflow-hidden"
+      style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
       <div className="relative aspect-[16/9] overflow-hidden">
         <img
@@ -88,7 +88,7 @@ function ProductCard({
           href={discordUrl}
           target="_blank"
           rel="noreferrer"
-          className="ballas-shop-order inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-[11px] font-bold tracking-[0.14em] text-white transition hover:scale-[1.02] hover:bg-violet-glow active:scale-[0.98]"
+          className="ballas-shop-order inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-[11px] font-bold tracking-[0.14em] text-white transition hover:brightness-110 active:scale-[0.98]"
         >
           {orderLabel}
           <span className="rtl:rotate-180">→</span>
@@ -104,22 +104,7 @@ export function ShopPanel() {
   const shopProducts = data.shopProducts;
   const [category, setCategory] = useState<ShopCategory | "all">("all");
   const [query, setQuery] = useState("");
-  const [compact, setCompact] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const discordUrl = data.gang.discordUrl;
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    const onScroll = () => {
-      setCompact(el.scrollTop > 36);
-    };
-
-    onScroll();
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
-  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -147,51 +132,22 @@ export function ShopPanel() {
   const searching = query.trim().length > 0;
 
   return (
-    <div className="flex h-full flex-col">
-      <div
-        className={cn(
-          "ballas-shop-dock shrink-0 transition-all duration-300",
-          compact && "ballas-shop-dock-compact",
-        )}
-      >
-        <header
-          className={cn(
-            "ballas-shop-head transition-all duration-300",
-            compact ? "mb-1.5" : "mb-2.5",
-          )}
-        >
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="ballas-shop-dock shrink-0">
+        <header className="ballas-shop-head mb-2.5">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div className="min-w-0 text-start">
-              <p
-                className={cn(
-                  "tracking-[0.22em] text-violet-soft transition-all",
-                  compact ? "text-[9px]" : "text-[10px] sm:text-xs sm:tracking-[0.3em]",
-                )}
-              >
+              <p className="text-[10px] tracking-[0.22em] text-violet-soft sm:text-xs sm:tracking-[0.3em]">
                 {t.shop.eyebrow}
               </p>
-              <h2
-                className={cn(
-                  "font-display leading-[0.92] tracking-[0.05em] text-glow transition-all duration-300",
-                  compact
-                    ? "mt-0 text-[clamp(1.2rem,3.5vw,1.7rem)]"
-                    : "mt-0.5 text-[clamp(1.55rem,6vw,3rem)] sm:mt-1",
-                )}
-              >
+              <h2 className="font-display mt-0.5 text-[clamp(1.55rem,6vw,3rem)] leading-[0.92] tracking-[0.05em] text-glow sm:mt-1">
                 {t.shop.title}
               </h2>
-              {!compact ? (
-                <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-white/70 sm:text-sm">
-                  {t.shop.subtitle}
-                </p>
-              ) : null}
+              <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-white/70 sm:text-sm">
+                {t.shop.subtitle}
+              </p>
             </div>
-            <span
-              className={cn(
-                "rounded-full border border-primary/45 bg-primary/20 tracking-[0.16em] text-violet-soft transition-all",
-                compact ? "px-2.5 py-1 text-[9px]" : "px-3.5 py-1.5 text-[10px]",
-              )}
-            >
+            <span className="rounded-full border border-primary/45 bg-primary/20 px-3.5 py-1.5 text-[10px] tracking-[0.16em] text-violet-soft">
               {String(shopProducts.length).padStart(2, "0")} {t.shop.countLabel}
             </span>
           </div>
@@ -262,22 +218,15 @@ export function ShopPanel() {
         </div>
       </div>
 
-      <div ref={scrollRef} className="panel-scroll min-h-0 flex-1 pb-2 pt-3">
+      <div className="panel-scroll min-h-0 flex-1 overscroll-contain pb-2 pt-3">
         {featured ? (
-          <section
-            className={cn(
-              "ballas-shop-hero relative overflow-hidden rounded-[1.25rem] transition-all duration-300",
-              compact
-                ? "pointer-events-none mb-0 max-h-0 scale-[0.98] opacity-0"
-                : "mb-4 max-h-[20rem] opacity-100",
-            )}
-            aria-hidden={compact}
-          >
+          <section className="ballas-shop-hero relative mb-4 overflow-hidden rounded-[1.25rem]">
             <img
               src={featured.image}
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
               aria-hidden
+              draggable={false}
             />
             <div className="absolute inset-0 bg-[linear-gradient(115deg,oklch(0.12_0.07_305/0.92)_0%,oklch(0.14_0.08_305/0.72)_48%,oklch(0.18_0.1_305/0.35)_100%)]" />
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-soft/60 to-transparent" />
