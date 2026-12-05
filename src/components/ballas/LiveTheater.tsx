@@ -32,7 +32,11 @@ export function LiveTheater({ member, open, onClose }: LiveTheaterProps) {
   );
   const platformLabel = t.live.platforms[platform];
   const embedUrl = useMemo(
-    () => getStreamEmbedUrl(member?.streamUrl, parentHost),
+    () =>
+      getStreamEmbedUrl(member?.streamUrl, parentHost, {
+        muted: false,
+        autoplay: true,
+      }),
     [member?.streamUrl, parentHost],
   );
 

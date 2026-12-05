@@ -62,6 +62,7 @@ export function LivePanel() {
                 key={member.id}
                 member={member}
                 index={index}
+                paused={active?.id === member.id}
                 onOpen={setActive}
               />
             ))}
