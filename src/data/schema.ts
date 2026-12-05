@@ -25,6 +25,16 @@ const memberSchema = z.object({
     respect: z.number(),
   }),
   badges: z.array(localizedSchema),
+  sectionId: z.string().optional(),
+  sortOrder: z.number().optional(),
+});
+
+const orgSectionSchema = z.object({
+  id: z.string().min(1),
+  title: localizedSchema,
+  hint: localizedSchema,
+  sortOrder: z.number(),
+  layout: z.enum(["featured", "compact"]).optional(),
 });
 
 const ruleSchema = z.object({
@@ -85,6 +95,7 @@ export const siteDataSchema = z.object({
     turf: z.string(),
   }),
   members: z.array(memberSchema),
+  orgSections: z.array(orgSectionSchema).default([]),
   rules: z.array(ruleSchema),
   joinSteps: z.array(joinStepSchema),
   shopProducts: z.array(shopProductSchema),
@@ -110,7 +121,7 @@ export const siteDataSchema = z.object({
 export function parseSiteData(input: unknown) {
   const normalized =
     input && typeof input === "object"
-      ? { videos: [], gallery: [], ...(input as Record<string, unknown>) }
+      ? { videos: [], gallery: [], orgSections: [], ...(input as Record<string, unknown>) }
       : input;
   return siteDataSchema.parse(normalized);
 }

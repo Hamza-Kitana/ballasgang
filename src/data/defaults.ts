@@ -1,8 +1,22 @@
 import { members as seedMembers, gangRules, joinSteps, GANG } from "@/data/gang";
 import { shopProducts as seedShop } from "@/data/shop";
-import type { SiteData } from "@/data/site-types";
+import { defaultOrgSections, type SiteData } from "@/data/site-types";
 
 export function buildDefaultSiteData(): SiteData {
+  const orgSections = defaultOrgSections();
+  const members = structuredClone(seedMembers).map((member, index) => {
+    const isLeader = member.rank === "Boss" || member.rank === "OG";
+    return {
+      ...member,
+      sectionId: isLeader ? "leadership" : "crew",
+      sortOrder: isLeader
+        ? member.rank === "Boss"
+          ? 0
+          : 1
+        : index,
+    };
+  });
+
   return {
     version: 1,
     updatedAt: new Date().toISOString(),
@@ -15,7 +29,8 @@ export function buildDefaultSiteData(): SiteData {
       game: GANG.game,
       turf: GANG.turf,
     },
-    members: structuredClone(seedMembers),
+    members,
+    orgSections,
     rules: structuredClone(gangRules),
     joinSteps: structuredClone(joinSteps),
     shopProducts: structuredClone(seedShop),

@@ -8,6 +8,16 @@ export type MemberRank =
   | "Soldier"
   | "Prospect";
 
+export type OrgSectionLayout = "featured" | "compact";
+
+export type OrgSection = {
+  id: string;
+  title: Localized;
+  hint: Localized;
+  sortOrder: number;
+  layout?: OrgSectionLayout;
+};
+
 export type GangMember = {
   id: string;
   name: string;
@@ -28,6 +38,10 @@ export type GangMember = {
     respect: number;
   };
   badges: Localized[];
+  /** Which org-tree section this member sits in (admin-controlled). */
+  sectionId?: string;
+  /** Order inside the section (lower = higher / first). */
+  sortOrder?: number;
 };
 
 export type RuleCategory =
@@ -119,6 +133,8 @@ export type SiteData = {
   updatedAt: string;
   gang: GangInfo;
   members: GangMember[];
+  /** Custom hierarchy tiers for the public org tree (top → bottom). */
+  orgSections: OrgSection[];
   rules: GangRule[];
   joinSteps: JoinStep[];
   shopProducts: ShopProduct[];
@@ -159,4 +175,72 @@ export function memberInitials(member: GangMember) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+}
+
+export function defaultOrgSections(): OrgSection[] {
+  return [
+    {
+      id: "leadership",
+      title: { ar: "القيادة", en: "Leadership" },
+      hint: { ar: "التاج فوق الشجرة", en: "Crown of the tree" },
+      sortOrder: 0,
+      layout: "featured",
+    },
+    {
+      id: "crew",
+      title: { ar: "الأعضاء", en: "Crew" },
+      hint: { ar: "طاقم الشارع تحت القيادة", en: "Street crew under command" },
+      sortOrder: 1,
+      layout: "compact",
+    },
+  ];
+}
+
+function fallbackSectionId(member: GangMember) {
+  return member.rank === "Boss" || member.rank === "OG" ? "leadership" : "crew";
+}
+
+export type OrgTreeLevel = {
+  section: OrgSection;
+  members: GangMember[];
+};
+
+/** Build top→bottom org tree from CMS sections + member placement. */
+export function buildOrgTree(
+  members: GangMember[],
+  orgSections: OrgSection[] | undefined,
+): OrgTreeLevel[] {
+  const sections =
+    orgSections && orgSections.length > 0
+      ? [...orgSections].sort((a, b) => a.sortOrder - b.sortOrder)
+      : defaultOrgSections();
+
+  const sectionIds = new Set(sections.map((s) => s.id));
+  const buckets = new Map<string, GangMember[]>();
+  for (const section of sections) buckets.set(section.id, []);
+
+  members.forEach((member, index) => {
+    const raw = member.sectionId?.trim();
+    const sectionId =
+      raw && sectionIds.has(raw) ? raw : fallbackSectionId(member);
+    const target = sectionIds.has(sectionId)
+      ? sectionId
+      : sections[sections.length - 1]?.id;
+    if (!target) return;
+    const list = buckets.get(target) ?? [];
+    list.push({ ...member, sectionId: target, sortOrder: member.sortOrder ?? index });
+    buckets.set(target, list);
+  });
+
+  return sections
+    .map((section) => {
+      const list = [...(buckets.get(section.id) ?? [])].sort((a, b) => {
+        const ao = a.sortOrder ?? 9999;
+        const bo = b.sortOrder ?? 9999;
+        if (ao !== bo) return ao - bo;
+        return a.name.localeCompare(b.name);
+      });
+      return { section, members: list };
+    })
+    .filter((level) => level.members.length > 0);
 }

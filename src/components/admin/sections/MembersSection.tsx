@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { GangMember, MemberRank, SiteData } from "@/data/site-types";
+import { defaultOrgSections } from "@/data/site-types";
 import {
   AdminSelect,
   Field,
@@ -11,6 +12,7 @@ import {
   slugFromName,
 } from "../fields";
 import { ImageField } from "../ImageField";
+import { OrgTreeSection } from "./OrgTreeSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -47,6 +49,8 @@ function emptyMember(): GangMember {
     bgVideo: "/videos/gta-1.mp4",
     stats: { reps: 50, wars: 0, respect: 50 },
     badges: [],
+    sectionId: "crew",
+    sortOrder: 99,
   };
 }
 
@@ -55,6 +59,14 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
   const members = site.members;
   const current = editIndex !== null ? members[editIndex] : null;
   const open = editIndex !== null && Boolean(current);
+  const orgSections =
+    site.orgSections && site.orgSections.length > 0
+      ? [...site.orgSections].sort((a, b) => a.sortOrder - b.sortOrder)
+      : defaultOrgSections();
+  const sectionLabel = (id?: string) => {
+    const found = orgSections.find((s) => s.id === id);
+    return found?.title.ar || found?.title.en || id || "—";
+  };
 
   const updateMembers = (next: GangMember[]) => onPatch({ members: next });
 
@@ -110,9 +122,11 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
 
   return (
     <>
+      <OrgTreeSection site={site} onPatch={onPatch} />
+
       <SectionCard
         title="الأعضاء"
-        subtitle="جدول الطاقم — اضغط على سطر للتعديل"
+        subtitle="حط كل واحد بالقسم اللي بدك ياه في الشجرة — البوس فوق أو تحت براحتك"
         actions={
           <Button type="button" size="sm" className="cms-btn-primary" onClick={addMember}>
             <Plus className="h-4 w-4" /> عضو جديد
@@ -133,10 +147,10 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
                 <tr>
                   <th className="w-16">صورة</th>
                   <th>العضو</th>
+                  <th>القسم</th>
+                  <th>ترتيب</th>
                   <th>الرتبة</th>
                   <th>الحالة</th>
-                  <th>انضم</th>
-                  <th>بث</th>
                   <th className="w-28 text-center">إجراء</th>
                 </tr>
               </thead>
@@ -164,6 +178,8 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
                         {m.alias || "—"} · <span dir="ltr">{m.id || "no-id"}</span>
                       </p>
                     </td>
+                    <td className="text-white/80">{sectionLabel(m.sectionId)}</td>
+                    <td className="tabular-nums text-white/70">{m.sortOrder ?? "—"}</td>
                     <td>
                       <span
                         className="rounded-full px-2.5 py-1 text-[11px] font-bold tracking-[0.08em] text-white"
@@ -183,14 +199,6 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
                       >
                         {m.status}
                       </span>
-                    </td>
-                    <td className="text-white/70">{m.joined || "—"}</td>
-                    <td>
-                      {m.streamUrl ? (
-                        <span className="text-violet-soft">نعم</span>
-                      ) : (
-                        <span className="text-white/30">لا</span>
-                      )}
                     </td>
                     <td>
                       <div className="flex items-center justify-center gap-1">
@@ -300,6 +308,28 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
                         </option>
                       ))}
                     </AdminSelect>
+                  </Field>
+                  <Field label="القسم في الشجرة" hint="وين يظهر بالهيكل من فوق لتحت">
+                    <AdminSelect
+                      value={current.sectionId || orgSections[0]?.id || "crew"}
+                      onChange={(e) => patchMember({ sectionId: e.target.value })}
+                    >
+                      {orgSections.map((section) => (
+                        <option key={section.id} value={section.id}>
+                          {section.title.ar || section.title.en || section.id}
+                        </option>
+                      ))}
+                    </AdminSelect>
+                  </Field>
+                  <Field label="ترتيب داخل القسم" hint="0 = الأول / الأعلى داخل القسم">
+                    <Input
+                      type="number"
+                      className={adminFieldClass}
+                      value={current.sortOrder ?? 0}
+                      onChange={(e) =>
+                        patchMember({ sortOrder: Number(e.target.value) || 0 })
+                      }
+                    />
                   </Field>
                   <Field label="الحالة">
                     <AdminSelect

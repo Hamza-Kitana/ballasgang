@@ -2271,6 +2271,59 @@ html[lang="ar"] .ballas-power-word {
   box-shadow: 0 30px 80px -30px oklch(0.45 0.22 305) !important;
 }
 
+/* ── Ballas org tree ── */
+.ballas-org-tree {
+  gap: 0;
+}
+
+.ballas-org-connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 2.4rem;
+  margin: 0.15rem 0 0.35rem;
+}
+
+.ballas-org-trunk {
+  width: 2px;
+  flex: 1;
+  background: linear-gradient(
+    180deg,
+    oklch(0.64 0.28 305 / 0.15),
+    oklch(0.64 0.28 305 / 0.85),
+    oklch(0.64 0.28 305 / 0.2)
+  );
+  box-shadow: 0 0 16px oklch(0.64 0.28 305 / 0.35);
+}
+
+.ballas-org-node {
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-top: -0.15rem;
+  border-radius: 999px;
+  border: 2px solid oklch(0.78 0.16 310);
+  background: oklch(0.45 0.22 305);
+  box-shadow: 0 0 18px oklch(0.64 0.28 305 / 0.55);
+}
+
+.ballas-org-branch {
+  width: 100%;
+  padding: 0.35rem 0 0.85rem;
+}
+
+.ballas-org-branch-featured {
+  position: relative;
+}
+
+.ballas-org-branch-featured::before {
+  content: "";
+  position: absolute;
+  inset: -0.4rem -0.2rem auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, oklch(0.64 0.28 305 / 0.45), transparent);
+  pointer-events: none;
+}
+
 /* ── Ballas Rules cards ── */
 .ballas-rule-card {
   isolation: isolate;

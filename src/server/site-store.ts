@@ -52,8 +52,14 @@ function withRuleImageFallback(data: SiteData): SiteData {
   return changed ? { ...data, rules } : data;
 }
 
+/** Ensure org tree sections exist for older bins. */
+function withOrgSectionsFallback(data: SiteData): SiteData {
+  if ((data.orgSections?.length ?? 0) > 0) return data;
+  return { ...data, orgSections: buildDefaultSiteData().orgSections };
+}
+
 function hydrateSiteData(data: SiteData): SiteData {
-  return withRuleImageFallback(withGalleryFallback(data));
+  return withRuleImageFallback(withOrgSectionsFallback(withGalleryFallback(data)));
 }
 
 async function readLocalFile(): Promise<SiteData | null> {

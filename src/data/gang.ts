@@ -31,6 +31,8 @@ export type GangMember = {
     respect: number;
   };
   badges: Localized[];
+  sectionId?: string;
+  sortOrder?: number;
 };
 
 export type JoinStep = {
