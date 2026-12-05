@@ -70,63 +70,71 @@ export function GalleryPanel() {
   }, [activeIndex, items.length]);
 
   return (
-    <div className="flex h-full w-full flex-col">
-      <PanelChrome
-        eyebrow={t.gallery.eyebrow}
-        title={t.gallery.title}
-        subtitle={t.gallery.subtitle}
-        end={
-          <div className="flex items-center gap-2">
-            {featuredCount > 0 ? (
-              <span className="rounded-full border border-primary/40 bg-primary/15 px-3 py-1.5 text-[10px] tracking-[0.14em] text-violet-soft">
-                {featuredCount} {t.gallery.featured}
-              </span>
-            ) : null}
-            <span className="rounded-full border border-white/20 bg-black/35 px-3.5 py-1.5 text-[10px] tracking-[0.16em] text-white/80">
-              {String(items.length).padStart(2, "0")} {t.gallery.countLabel}
-            </span>
-          </div>
-        }
-      />
+    <div className="ballas-gallery-panel relative flex h-full w-full flex-col">
+      {bannerSrc ? (
+        <div className="ballas-gallery-banner-bg" aria-hidden>
+          <img
+            src={bannerSrc}
+            alt=""
+            className="ballas-gallery-banner-media"
+            draggable={false}
+            decoding="async"
+          />
+          <img
+            src={bannerSrc}
+            alt=""
+            className="ballas-gallery-banner-media ballas-gallery-banner-media-soft"
+            draggable={false}
+            decoding="async"
+          />
+          <div className="ballas-gallery-banner-wash" />
+          <div className="ballas-gallery-banner-edge" />
+        </div>
+      ) : null}
 
-      <div className="panel-scroll min-h-0 w-full flex-1 space-y-4 pb-2">
-        {items.length === 0 ? (
-          <div className="rounded-[1.35rem] border border-white/15 bg-black/35 px-5 py-10 text-center">
-            <p className="text-base font-bold text-white">{t.gallery.empty}</p>
-            <p className="mt-2 text-sm text-white/60">{t.gallery.emptyHint}</p>
-          </div>
-        ) : (
-          <>
-            {bannerSrc ? (
-              <section className="ballas-gallery-banner ballas-rise" aria-label={t.gallery.vault}>
-                <img
-                  src={bannerSrc}
-                  alt=""
-                  className="ballas-gallery-banner-media"
-                  draggable={false}
-                  decoding="async"
-                />
-                <div className="ballas-gallery-banner-wash" />
-                <div className="ballas-gallery-banner-copy">
-                  <div className="max-w-2xl text-start">
-                    <p className="text-[10px] tracking-[0.22em] text-violet-soft uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
-                      {t.gallery.vault}
-                    </p>
-                    <h3 className="font-display mt-2 text-[clamp(1.85rem,5vw,3rem)] leading-none tracking-[0.05em] text-white drop-shadow-[0_4px_22px_rgba(0,0,0,0.7)]">
-                      {t.gallery.introTitle}
-                    </h3>
-                    <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-white/80 drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">
-                      {t.gallery.introBody}
-                    </p>
-                  </div>
-                  <p className="mt-4 text-[10px] tracking-[0.18em] text-violet-soft/90 uppercase sm:mt-5">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+        <PanelChrome
+          className={cn(bannerSrc && "ballas-gallery-chrome")}
+          eyebrow={t.gallery.eyebrow}
+          title={t.gallery.title}
+          subtitle={t.gallery.subtitle}
+          end={
+            <div className="flex items-center gap-2">
+              {featuredCount > 0 ? (
+                <span className="rounded-full border border-primary/40 bg-black/35 px-3 py-1.5 text-[10px] tracking-[0.14em] text-violet-soft backdrop-blur-md">
+                  {featuredCount} {t.gallery.featured}
+                </span>
+              ) : null}
+              <span className="rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 text-[10px] tracking-[0.16em] text-white/85 backdrop-blur-md">
+                {String(items.length).padStart(2, "0")} {t.gallery.countLabel}
+              </span>
+            </div>
+          }
+        />
+
+        <div className="panel-scroll min-h-0 w-full flex-1 space-y-4 pb-2">
+          {items.length === 0 ? (
+            <div className="rounded-[1.35rem] border border-white/15 bg-black/35 px-5 py-10 text-center">
+              <p className="text-base font-bold text-white">{t.gallery.empty}</p>
+              <p className="mt-2 text-sm text-white/60">{t.gallery.emptyHint}</p>
+            </div>
+          ) : (
+            <>
+              {bannerSrc ? (
+                <div className="ballas-gallery-banner-lead">
+                  <p className="text-[10px] tracking-[0.22em] text-violet-soft uppercase">
+                    {t.gallery.vault}
+                  </p>
+                  <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">
+                    {t.gallery.introBody}
+                  </p>
+                  <p className="mt-3 text-[10px] tracking-[0.18em] text-violet-soft/85 uppercase">
                     {t.gallery.tapHint}
                   </p>
                 </div>
-              </section>
-            ) : null}
+              ) : null}
 
-            <div className="ballas-gallery-grid">
+              <div className="ballas-gallery-grid">
               {items.map((item, index) => {
                 const title = loc(item.title, locale).trim() || t.gallery.open;
                 const blurb = loc(item.blurb, locale).trim();
@@ -187,6 +195,7 @@ export function GalleryPanel() {
             </div>
           </>
         )}
+        </div>
       </div>
 
       {active && activeIndex !== null ? (
