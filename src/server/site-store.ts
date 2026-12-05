@@ -37,6 +37,25 @@ function withGalleryFallback(data: SiteData): SiteData {
   return { ...data, gallery: buildDefaultSiteData().gallery };
 }
 
+/** Fill missing rule images from defaults so the new visual codex never looks blank. */
+function withRuleImageFallback(data: SiteData): SiteData {
+  const defaults = buildDefaultSiteData().rules;
+  const byId = new Map(defaults.map((rule) => [rule.id, rule.image]));
+  let changed = false;
+  const rules = data.rules.map((rule) => {
+    if (rule.image?.trim()) return rule;
+    const image = byId.get(rule.id);
+    if (!image) return rule;
+    changed = true;
+    return { ...rule, image };
+  });
+  return changed ? { ...data, rules } : data;
+}
+
+function hydrateSiteData(data: SiteData): SiteData {
+  return withRuleImageFallback(withGalleryFallback(data));
+}
+
 async function readLocalFile(): Promise<SiteData | null> {
   try {
     const raw = await readFile(localFilePath(), "utf8");
@@ -69,7 +88,7 @@ export async function getSiteData(options?: { force?: boolean }): Promise<SiteDa
   // 1) JSONBin primary
   if (isJsonBinConfigured() && hasBinId()) {
     try {
-      const remote = withGalleryFallback(await readSiteBin());
+      const remote = hydrateSiteData(await readSiteBin());
       setCache(remote);
       void writeLocalFile(remote);
       return remote;
@@ -81,7 +100,7 @@ export async function getSiteData(options?: { force?: boolean }): Promise<SiteDa
   // 2) Local file fallback (dev /tmp on serverless)
   const local = await readLocalFile();
   if (local) {
-    const hydrated = withGalleryFallback(local);
+    const hydrated = hydrateSiteData(local);
     setCache(hydrated);
     return hydrated;
   }

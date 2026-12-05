@@ -2271,6 +2271,17 @@ html[lang="ar"] .ballas-power-word {
   box-shadow: 0 30px 80px -30px oklch(0.45 0.22 305) !important;
 }
 
+/* ── Ballas Rules cards ── */
+.ballas-rule-card {
+  isolation: isolate;
+}
+
+.ballas-rules-hero-wash {
+  background:
+    linear-gradient(120deg, oklch(0.14 0.08 305 / 0.88), oklch(0.1 0.05 305 / 0.72) 55%, oklch(0.12 0.06 305 / 0.82)),
+    radial-gradient(ellipse at 80% 20%, oklch(0.55 0.28 305 / 0.28), transparent 50%);
+}
+
 /* ── Ballas Gallery (bento vault) ── */
 .ballas-gallery-intro {
   border: 1px solid oklch(1 0 0 / 0.12);

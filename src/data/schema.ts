@@ -34,6 +34,7 @@ const ruleSchema = z.object({
   detail: localizedSchema,
   severity: z.enum(["law", "blood", "street"]),
   category: z.enum(["leadership", "discipline", "security", "field", "reputation"]),
+  image: z.string().optional(),
 });
 
 const joinStepSchema = z.object({

@@ -10,9 +10,11 @@ import {
   adminFieldClass,
   slugFromName,
 } from "../fields";
+import { ImageField } from "../ImageField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Trash2 } from "lucide-react";
+import { ruleImage } from "@/lib/ruleImage";
 
 const SEVERITIES: GangRule["severity"][] = ["law", "blood", "street"];
 const CATEGORIES: GangRule["category"][] = [
@@ -36,6 +38,7 @@ function emptyRule(): GangRule {
     detail: { ar: "", en: "" },
     severity: "street",
     category: "discipline",
+    image: "",
   };
 }
 
@@ -86,9 +89,10 @@ export function RulesSection({ site, onPatch }: RulesSectionProps) {
   return (
     <SectionCard
       title="القوانين · Rules"
+      subtitle="كل قانون له صورة تناسب معناه — ارفعها من هنا"
       actions={
         <>
-          <Button type="button" size="sm" onClick={addRule}>
+          <Button type="button" size="sm" className="cms-btn-primary" onClick={addRule}>
             <Plus className="h-4 w-4" /> إضافة
           </Button>
           <Button type="button" size="sm" variant="destructive" onClick={removeRule}>
@@ -103,16 +107,28 @@ export function RulesSection({ site, onPatch }: RulesSectionProps) {
             key={r.id || i}
             type="button"
             onClick={() => setSelected(i)}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${
+            className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${
               i === selected
                 ? "border-primary bg-primary/20 text-violet-soft"
                 : "border-violet-500/20 text-muted-foreground hover:bg-violet-deep/40"
             }`}
           >
+            <span className="h-7 w-7 overflow-hidden rounded-md border border-white/10 bg-black/40">
+              <img src={ruleImage(r)} alt="" className="h-full w-full object-cover" />
+            </span>
             {r.code || r.id || `#${i + 1}`}
           </button>
         ))}
       </div>
+
+      <ImageField
+        label="صورة القانون"
+        hint="اختَر صورة تناسب معنى القانون (قيادة، حرب، ولاء…)"
+        value={current.image || ""}
+        onChange={(image) => patchRule({ image })}
+        aspect="video"
+      />
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="المعرّف · id">
           <Input

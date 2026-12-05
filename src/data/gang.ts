@@ -53,6 +53,7 @@ export type GangRule = {
   detail: Localized;
   severity: "law" | "blood" | "street";
   category: RuleCategory;
+  image?: string;
 };
 
 export const ruleCategories: RuleCategory[] = [
@@ -259,6 +260,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "law",
     category: "leadership",
+    image: "/shop/shop-clubhouse.jpg",
   },
   {
     id: "r2",
@@ -270,6 +272,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "law",
     category: "leadership",
+    image: "/shop/shop-outfit.jpg",
   },
   {
     id: "r3",
@@ -281,6 +284,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "law",
     category: "leadership",
+    image: "/shop/shop-garage.jpg",
   },
   {
     id: "r4",
@@ -292,6 +296,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "street",
     category: "discipline",
+    image: "/shop/shop-streetwear.jpg",
   },
   {
     id: "r5",
@@ -303,6 +308,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "street",
     category: "discipline",
+    image: "/shop/shop-elegy.jpg",
   },
   {
     id: "r6",
@@ -314,6 +320,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "street",
     category: "discipline",
+    image: "/shop/shop-buffalo.jpg",
   },
   {
     id: "r7",
@@ -325,6 +332,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "blood",
     category: "security",
+    image: "/shop/shop-traphouse.jpg",
   },
   {
     id: "r8",
@@ -336,6 +344,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "blood",
     category: "security",
+    image: "/shop/shop-clubhouse.jpg",
   },
   {
     id: "r9",
@@ -347,6 +356,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "blood",
     category: "security",
+    image: "/og-cover.jpg",
   },
   {
     id: "r10",
@@ -358,6 +368,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "street",
     category: "field",
+    image: "/shop/shop-streetwear.jpg",
   },
   {
     id: "r11",
@@ -369,6 +380,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "blood",
     category: "field",
+    image: "/shop/shop-traphouse.jpg",
   },
   {
     id: "r12",
@@ -380,6 +392,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "law",
     category: "field",
+    image: "/shop/shop-buffalo.jpg",
   },
   {
     id: "r13",
@@ -391,6 +404,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "street",
     category: "field",
+    image: "/shop/shop-sultan.jpg",
   },
   {
     id: "r14",
@@ -402,6 +416,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "law",
     category: "reputation",
+    image: "/shop/shop-bandana.jpg",
   },
   {
     id: "r15",
@@ -413,6 +428,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "law",
     category: "reputation",
+    image: "/og-cover.jpg",
   },
   {
     id: "r16",
@@ -424,6 +440,7 @@ export const gangRules: GangRule[] = [
     },
     severity: "blood",
     category: "reputation",
+    image: "/shop/shop-bandana.jpg",
   },
 ];
 

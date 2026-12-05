@@ -44,6 +44,7 @@ export type GangRule = {
   detail: Localized;
   severity: "law" | "blood" | "street";
   category: RuleCategory;
+  image?: string;
 };
 
 export type JoinStep = {
