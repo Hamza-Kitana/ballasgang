@@ -1603,10 +1603,16 @@ html[dir="rtl"] .ballas-page-sting-slash {
   background: linear-gradient(
     90deg,
     transparent,
-    oklch(0.64 0.28 305 / 0.55) 15%,
-    oklch(0.64 0.28 305 / 0.55) 85%,
+    oklch(0.64 0.28 305 / 0.55) 8%,
+    oklch(0.64 0.28 305 / 0.55) 92%,
     transparent
   );
+}
+
+@media (min-width: 1024px) {
+  .ballas-join-path-grid {
+    grid-template-columns: repeat(var(--join-steps, 4), minmax(0, 1fr));
+  }
 }
 
 .ballas-join-step {

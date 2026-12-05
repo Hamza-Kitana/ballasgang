@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { BallasLogo } from "@/components/ballas/BallasLogo";
 import { PanelChrome } from "@/components/ballas/PanelChrome";
 import { useSiteData } from "@/data/SiteDataProvider";
@@ -96,24 +97,31 @@ export function JoinPanel() {
             </p>
           </div>
 
-          <div className="ballas-join-path relative mx-auto w-full max-w-6xl">
-            <div className="ballas-join-path-line pointer-events-none absolute inset-x-[8%] top-[2.1rem] hidden h-px lg:block" />
+          <div className="ballas-join-path relative w-full">
+            <div className="ballas-join-path-line pointer-events-none absolute inset-x-[2%] top-[2.1rem] hidden h-px lg:block" />
 
-            <ol className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+            <ol
+              className="ballas-join-path-grid grid w-full gap-3 sm:grid-cols-2 lg:gap-3"
+              style={
+                {
+                  "--join-steps": String(Math.max(joinSteps.length, 1)),
+                } as CSSProperties
+              }
+            >
               {joinSteps.map((step, index) => (
                 <li
                   key={step.step}
-                  className="ballas-rise ballas-join-step relative flex w-full flex-col overflow-hidden rounded-[1.35rem] p-4 text-center sm:p-5 lg:text-start"
+                  className="ballas-rise ballas-join-step relative flex min-w-0 w-full flex-col overflow-hidden rounded-[1.35rem] p-4 text-center sm:p-4 lg:text-start xl:p-5"
                   style={{ animationDelay: `${index * 55}ms` }}
                 >
-                  <div className="flex flex-col items-center gap-3 lg:items-start">
-                    <span className="font-display relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-primary/50 bg-[oklch(0.18_0.09_305)] text-2xl leading-none text-white shadow-[0_0_24px_oklch(0.64_0.28_305/0.35)]">
+                  <div className="flex flex-col items-center gap-2.5 lg:items-start">
+                    <span className="font-display relative z-10 flex h-12 w-12 items-center justify-center rounded-full border border-primary/50 bg-[oklch(0.18_0.09_305)] text-xl leading-none text-white shadow-[0_0_24px_oklch(0.64_0.28_305/0.35)] xl:h-14 xl:w-14 xl:text-2xl">
                       {String(step.step).padStart(2, "0")}
                     </span>
                     <p className="text-[10px] tracking-[0.18em] text-violet-soft uppercase">
                       {fill(t.join.stepLabel, { step: step.step })}
                     </p>
-                    <h4 className="text-lg font-bold tracking-wide text-white">
+                    <h4 className="text-base font-bold tracking-wide text-white xl:text-lg">
                       {loc(step.title, locale)}
                     </h4>
                     <p className="text-sm leading-relaxed text-white/70">
@@ -123,7 +131,7 @@ export function JoinPanel() {
 
                   {index < joinSteps.length - 1 ? (
                     <span
-                      className="pointer-events-none absolute end-3 top-1/2 hidden -translate-y-1/2 text-violet-soft/50 lg:block rtl:rotate-180"
+                      className="pointer-events-none absolute end-2 top-1/2 hidden -translate-y-1/2 text-violet-soft/45 lg:block rtl:rotate-180"
                       aria-hidden
                     >
                       →
