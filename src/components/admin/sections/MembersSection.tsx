@@ -1,7 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import type { GangMember, MemberRank, SiteData } from "@/data/site-types";
+import { useMemo, useState } from "react";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  closestCenter,
+  pointerWithin,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+  type UniqueIdentifier,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import type {
+  GangMember,
+  MemberRank,
+  OrgSection,
+  OrgSectionLayout,
+  SiteData,
+} from "@/data/site-types";
 import { defaultOrgSections } from "@/data/site-types";
 import {
   AdminSelect,
@@ -12,7 +40,6 @@ import {
   slugFromName,
 } from "../fields";
 import { ImageField } from "../ImageField";
-import { OrgTreeSection } from "./OrgTreeSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,20 +50,48 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  GripVertical,
+  Pencil,
+  Plus,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const RANKS: MemberRank[] = ["Boss", "OG", "Shot Caller", "Enforcer", "Soldier", "Prospect"];
+const RANKS: MemberRank[] = [
+  "Boss",
+  "OG",
+  "Shot Caller",
+  "Enforcer",
+  "Soldier",
+  "Prospect",
+];
 const STATUSES: GangMember["status"][] = ["online", "offline", "live"];
+
+const secKey = (id: string) => `sec:${id}`;
+const colKey = (id: string) => `col:${id}`;
+const parseSec = (id: UniqueIdentifier) => {
+  const value = String(id);
+  return value.startsWith("sec:") ? value.slice(4) : null;
+};
+const parseCol = (id: UniqueIdentifier) => {
+  const value = String(id);
+  return value.startsWith("col:") ? value.slice(4) : null;
+};
 
 type MembersSectionProps = {
   site: SiteData;
   onPatch: (patch: Partial<SiteData>) => void;
 };
 
-function emptyMember(): GangMember {
+type BoardMap = Record<string, string[]>;
+
+function emptyMember(sectionId: string, sortOrder: number): GangMember {
   return {
-    id: "",
+    id: `m-${crypto.randomUUID().slice(0, 8)}`,
     name: "",
     alias: "",
     rank: "Soldier",
@@ -49,29 +104,165 @@ function emptyMember(): GangMember {
     bgVideo: "/videos/gta-1.mp4",
     stats: { reps: 50, wars: 0, respect: 50 },
     badges: [],
-    sectionId: "crew",
-    sortOrder: 99,
+    sectionId,
+    sortOrder,
   };
 }
 
+function emptySection(sortOrder: number): OrgSection {
+  return {
+    id: `tier-${crypto.randomUUID().slice(0, 6)}`,
+    title: { ar: "قسم جديد", en: "New tier" },
+    hint: { ar: "", en: "" },
+    sortOrder,
+    layout: sortOrder === 0 ? "featured" : "compact",
+  };
+}
+
+function normalizeSections(list: OrgSection[]): OrgSection[] {
+  return list.map((section, index) => ({
+    ...section,
+    sortOrder: index,
+    id:
+      section.id.trim() ||
+      slugFromName(section.title.en || section.title.ar || `tier-${index + 1}`),
+  }));
+}
+
+function buildBoard(sections: OrgSection[], members: GangMember[]): BoardMap {
+  const board: BoardMap = {};
+  for (const section of sections) board[section.id] = [];
+
+  const sectionIds = new Set(sections.map((s) => s.id));
+  const fallback = sections[sections.length - 1]?.id;
+
+  const sorted = [...members].sort((a, b) => {
+    const ao = a.sortOrder ?? 9999;
+    const bo = b.sortOrder ?? 9999;
+    if (ao !== bo) return ao - bo;
+    return (a.name || a.id).localeCompare(b.name || b.id);
+  });
+
+  for (const member of sorted) {
+    if (!member.id) continue;
+    const raw = member.sectionId?.trim();
+    const target =
+      raw && sectionIds.has(raw)
+        ? raw
+        : fallback && sectionIds.has(fallback)
+          ? fallback
+          : null;
+    if (!target || !board[target]) continue;
+    board[target].push(member.id);
+  }
+
+  return board;
+}
+
+function applyBoardToMembers(members: GangMember[], board: BoardMap): GangMember[] {
+  const byId = new Map(members.map((m) => [m.id, m]));
+  const next: GangMember[] = [];
+  const seen = new Set<string>();
+
+  for (const [sectionId, ids] of Object.entries(board)) {
+    ids.forEach((id, index) => {
+      const member = byId.get(id);
+      if (!member || seen.has(id)) return;
+      seen.add(id);
+      next.push({ ...member, sectionId, sortOrder: index });
+    });
+  }
+
+  for (const member of members) {
+    if (!member.id || seen.has(member.id)) continue;
+    next.push(member);
+  }
+
+  return next;
+}
+
+const boardCollision: CollisionDetection = (args) => {
+  const type = args.active.data.current?.type;
+  if (type === "section") {
+    return closestCenter({
+      ...args,
+      droppableContainers: args.droppableContainers.filter(
+        (container) => container.data.current?.type === "section",
+      ),
+    });
+  }
+
+  const pointer = pointerWithin(args);
+  const memberHits = pointer.filter(
+    (hit) =>
+      hit.data.droppableContainer.data.current?.type === "member" ||
+      hit.data.droppableContainer.data.current?.type === "container",
+  );
+  if (memberHits.length > 0) return memberHits;
+
+  return closestCenter({
+    ...args,
+    droppableContainers: args.droppableContainers.filter((container) => {
+      const t = container.data.current?.type;
+      return t === "member" || t === "container";
+    }),
+  });
+};
+
+function findMemberContainer(board: BoardMap, memberId: UniqueIdentifier) {
+  const id = String(memberId);
+  return Object.keys(board).find((sectionId) => board[sectionId]?.includes(id));
+}
+
 export function MembersSection({ site, onPatch }: MembersSectionProps) {
-  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [openSettings, setOpenSettings] = useState<string | null>(null);
+  const [activeDrag, setActiveDrag] = useState<{
+    type: "section" | "member";
+    id: string;
+  } | null>(null);
+
+  const sections = useMemo(() => {
+    const list =
+      site.orgSections && site.orgSections.length > 0
+        ? [...site.orgSections]
+        : defaultOrgSections();
+    return normalizeSections(list.sort((a, b) => a.sortOrder - b.sortOrder));
+  }, [site.orgSections]);
+
   const members = site.members;
-  const current = editIndex !== null ? members[editIndex] : null;
-  const open = editIndex !== null && Boolean(current);
-  const orgSections =
-    site.orgSections && site.orgSections.length > 0
-      ? [...site.orgSections].sort((a, b) => a.sortOrder - b.sortOrder)
-      : defaultOrgSections();
-  const sectionLabel = (id?: string) => {
-    const found = orgSections.find((s) => s.id === id);
-    return found?.title.ar || found?.title.en || id || "—";
+  const board = useMemo(() => buildBoard(sections, members), [sections, members]);
+  const sectionIds = sections.map((s) => s.id);
+  const sortableSectionIds = sectionIds.map(secKey);
+
+  const memberById = useMemo(() => {
+    const map = new Map<string, GangMember>();
+    for (const member of members) {
+      if (member.id) map.set(member.id, member);
+    }
+    return map;
+  }, [members]);
+
+  const editIndex = editId ? members.findIndex((m) => m.id === editId) : -1;
+  const current = editIndex >= 0 ? members[editIndex]! : null;
+  const open = Boolean(current);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
+
+  const updateSections = (next: OrgSection[]) => {
+    onPatch({ orgSections: normalizeSections(next) });
   };
 
   const updateMembers = (next: GangMember[]) => onPatch({ members: next });
 
+  const commitBoard = (nextBoard: BoardMap) => {
+    updateMembers(applyBoardToMembers(members, nextBoard));
+  };
+
   const patchMember = (patch: Partial<GangMember>) => {
-    if (editIndex === null || !current) return;
+    if (!current || editIndex < 0) return;
     const next = members.map((m, i) => {
       if (i !== editIndex) return m;
       const merged = { ...m, ...patch };
@@ -81,6 +272,7 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
       return merged;
     });
     updateMembers(next);
+    if (patch.id && patch.id !== editId) setEditId(patch.id);
   };
 
   const patchStats = (key: keyof GangMember["stats"], value: number) => {
@@ -88,21 +280,86 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     patchMember({ stats: { ...current.stats, [key]: value } });
   };
 
-  const addMember = () => {
-    const next = [...members, emptyMember()];
-    updateMembers(next);
-    setEditIndex(next.length - 1);
+  const addSection = () => {
+    const created = emptySection(sections.length);
+    updateSections([...sections, created]);
+    setOpenSettings(created.id);
   };
 
-  const removeAt = (index: number) => {
-    const item = members[index];
+  const removeSection = (sectionId: string) => {
+    if (sections.length <= 1) {
+      alert("لازم يبقى قسم واحد على الأقل");
+      return;
+    }
+    const section = sections.find((s) => s.id === sectionId);
+    if (!section) return;
+    if (
+      !confirm(
+        `حذف قسم «${section.title.ar || section.title.en || section.id}»؟\nالأعضاء ينتقلوا لآخر قسم.`,
+      )
+    ) {
+      return;
+    }
+    const remaining = sections.filter((s) => s.id !== sectionId);
+    const fallback = remaining[remaining.length - 1]!.id;
+    const nextBoard: BoardMap = {};
+    for (const s of remaining) nextBoard[s.id] = [...(board[s.id] ?? [])];
+    nextBoard[fallback] = [...(nextBoard[fallback] ?? []), ...(board[sectionId] ?? [])];
+    onPatch({
+      orgSections: normalizeSections(remaining),
+      members: applyBoardToMembers(members, nextBoard),
+    });
+    if (openSettings === sectionId) setOpenSettings(null);
+  };
+
+  const patchSection = (sectionId: string, patch: Partial<OrgSection>) => {
+    if (patch.id !== undefined) {
+      const nextId =
+        patch.id.trim() ||
+        slugFromName(
+          (patch.title?.en || patch.title?.ar ||
+            sections.find((s) => s.id === sectionId)?.title.en ||
+            sections.find((s) => s.id === sectionId)?.title.ar ||
+            sectionId),
+        );
+      if (nextId !== sectionId && sections.some((s) => s.id === nextId)) {
+        alert("معرّف القسم مستخدم");
+        return;
+      }
+      const finalSections = normalizeSections(
+        sections.map((section) =>
+          section.id === sectionId ? { ...section, ...patch, id: nextId } : section,
+        ),
+      );
+      const nextMembers = members.map((m) =>
+        m.sectionId === sectionId ? { ...m, sectionId: nextId } : m,
+      );
+      onPatch({ orgSections: finalSections, members: nextMembers });
+      if (openSettings === sectionId) setOpenSettings(nextId);
+      return;
+    }
+
+    updateSections(
+      sections.map((section) =>
+        section.id === sectionId ? { ...section, ...patch } : section,
+      ),
+    );
+  };
+
+  const addMemberTo = (sectionId: string) => {
+    const sortOrder = board[sectionId]?.length ?? 0;
+    const member = emptyMember(sectionId, sortOrder);
+    updateMembers([...members, member]);
+    setEditId(member.id);
+  };
+
+  const removeMember = (memberId: string) => {
+    const item = memberById.get(memberId);
     if (!item) return;
     const label = item.name || item.alias || item.id || "هذا العضو";
     if (!confirm(`حذف ${label}؟`)) return;
-    const next = members.filter((_, i) => i !== index);
-    updateMembers(next);
-    if (editIndex === index) setEditIndex(null);
-    else if (editIndex !== null && editIndex > index) setEditIndex(editIndex - 1);
+    updateMembers(members.filter((m) => m.id !== memberId));
+    if (editId === memberId) setEditId(null);
   };
 
   const addBadge = () => {
@@ -120,128 +377,197 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     patchMember({ badges: current.badges.filter((_, i) => i !== index) });
   };
 
+  const seedDefaults = () => {
+    if (!confirm("إعادة الأقسام الافتراضية (بوس + كو بوس + أعضاء)؟")) return;
+    onPatch({ orgSections: defaultOrgSections() });
+    setOpenSettings(null);
+  };
+
+  const resolveOverContainer = (
+    overId: UniqueIdentifier,
+    overType: string | undefined,
+  ) => {
+    if (overType === "member") return findMemberContainer(board, overId);
+    if (overType === "container") return parseCol(overId);
+    if (overType === "section") return parseSec(overId);
+    return (
+      findMemberContainer(board, overId) || parseCol(overId) || parseSec(overId)
+    );
+  };
+
+  const onDragStart = (event: DragStartEvent) => {
+    const type = event.active.data.current?.type as "section" | "member" | undefined;
+    if (!type) return;
+    const rawId =
+      type === "section" ? parseSec(event.active.id) : String(event.active.id);
+    if (!rawId) return;
+    setActiveDrag({ type, id: rawId });
+  };
+
+  const onDragOver = (event: DragOverEvent) => {
+    const { active, over } = event;
+    if (!over || active.data.current?.type !== "member") return;
+
+    const activeId = String(active.id);
+    const activeContainer = findMemberContainer(board, activeId);
+    const overContainer = resolveOverContainer(
+      over.id,
+      over.data.current?.type as string | undefined,
+    );
+
+    if (!activeContainer || !overContainer || activeContainer === overContainer) {
+      return;
+    }
+
+    const activeItems = [...(board[activeContainer] ?? [])];
+    const overItems = [...(board[overContainer] ?? [])];
+    const activeIndex = activeItems.indexOf(activeId);
+    if (activeIndex < 0) return;
+
+    let overIndex = overItems.indexOf(String(over.id));
+    if (overIndex < 0) overIndex = overItems.length;
+
+    activeItems.splice(activeIndex, 1);
+    overItems.splice(overIndex, 0, activeId);
+
+    commitBoard({
+      ...board,
+      [activeContainer]: activeItems,
+      [overContainer]: overItems,
+    });
+  };
+
+  const onDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveDrag(null);
+    if (!over) return;
+
+    const activeType = active.data.current?.type as "section" | "member" | undefined;
+
+    if (activeType === "section") {
+      const fromId = parseSec(active.id);
+      const toId = parseSec(over.id);
+      if (!fromId || !toId || fromId === toId) return;
+      const oldIndex = sectionIds.indexOf(fromId);
+      const newIndex = sectionIds.indexOf(toId);
+      if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
+      updateSections(arrayMove(sections, oldIndex, newIndex));
+      return;
+    }
+
+    if (activeType !== "member") return;
+
+    const activeId = String(active.id);
+    const activeContainer = findMemberContainer(board, activeId);
+    const overType = over.data.current?.type as string | undefined;
+    const overContainer = resolveOverContainer(over.id, overType);
+    if (!activeContainer || !overContainer) return;
+
+    if (activeContainer === overContainer) {
+      const items = [...(board[activeContainer] ?? [])];
+      const oldIndex = items.indexOf(activeId);
+      const newIndex =
+        overType === "member" ? items.indexOf(String(over.id)) : items.length - 1;
+      if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
+        commitBoard(board);
+        return;
+      }
+      commitBoard({
+        ...board,
+        [activeContainer]: arrayMove(items, oldIndex, newIndex),
+      });
+      return;
+    }
+
+    commitBoard(board);
+  };
+
+  const activeMember =
+    activeDrag?.type === "member" ? memberById.get(activeDrag.id) : null;
+  const activeSection =
+    activeDrag?.type === "section"
+      ? sections.find((s) => s.id === activeDrag.id)
+      : null;
+
   return (
     <>
-      <OrgTreeSection site={site} onPatch={onPatch} />
-
       <SectionCard
-        title="الأعضاء"
-        subtitle="حط كل واحد بالقسم اللي بدك ياه في الشجرة — البوس فوق أو تحت براحتك"
+        title="شجرة الأعضاء"
+        subtitle="اسحب الأقسام فوق/تحت، واسحب الأعضاء بين الأقسام أو رتّبهم جوّات القسم"
         actions={
-          <Button type="button" size="sm" className="cms-btn-primary" onClick={addMember}>
-            <Plus className="h-4 w-4" /> عضو جديد
-          </Button>
+          <>
+            <Button type="button" size="sm" variant="secondary" onClick={seedDefaults}>
+              أقسام افتراضية
+            </Button>
+            <Button type="button" size="sm" className="cms-btn-primary" onClick={addSection}>
+              <Plus className="h-4 w-4" /> قسم
+            </Button>
+          </>
         }
       >
-        {members.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/15 bg-black/25 px-4 py-10 text-center">
-            <p className="text-white/70">ما في أعضاء بعد</p>
-            <Button type="button" className="cms-btn-primary mt-4" onClick={addMember}>
-              <Plus className="h-4 w-4" /> إضافة عضو
-            </Button>
-          </div>
-        ) : (
-          <div className="cms-table-wrap overflow-x-auto rounded-2xl border border-white/10">
-            <table className="cms-table w-full min-w-[780px] border-collapse text-sm">
-              <thead>
-                <tr>
-                  <th className="w-16">صورة</th>
-                  <th>العضو</th>
-                  <th>القسم</th>
-                  <th>ترتيب</th>
-                  <th>الرتبة</th>
-                  <th>الحالة</th>
-                  <th className="w-28 text-center">إجراء</th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((m, i) => (
-                  <tr
-                    key={m.id || i}
-                    className={cn("cms-table-row", editIndex === i && "cms-table-row-active")}
-                    onClick={() => setEditIndex(i)}
-                  >
-                    <td>
-                      <div className="h-12 w-12 overflow-hidden rounded-full border border-white/10 bg-black/40">
-                        {m.image ? (
-                          <img src={m.image} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-[9px] text-white/30">
-                            —
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      <p className="font-semibold text-white">{m.name || "عضو بدون اسم"}</p>
-                      <p className="mt-0.5 text-[11px] text-white/40">
-                        {m.alias || "—"} · <span dir="ltr">{m.id || "no-id"}</span>
-                      </p>
-                    </td>
-                    <td className="text-white/80">{sectionLabel(m.sectionId)}</td>
-                    <td className="tabular-nums text-white/70">{m.sortOrder ?? "—"}</td>
-                    <td>
-                      <span
-                        className="rounded-full px-2.5 py-1 text-[11px] font-bold tracking-[0.08em] text-white"
-                        style={{ background: m.accent || "#7c3aed" }}
-                      >
-                        {m.rank}
-                      </span>
-                    </td>
-                    <td>
-                      <span
-                        className={cn(
-                          "rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.12em] uppercase",
-                          m.status === "live" && "bg-red-500/25 text-red-100",
-                          m.status === "online" && "bg-emerald-500/25 text-emerald-100",
-                          m.status === "offline" && "bg-zinc-600/40 text-zinc-200",
-                        )}
-                      >
-                        {m.status}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="flex items-center justify-center gap-1">
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-white/70 hover:text-white"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditIndex(i);
-                          }}
-                          aria-label="تعديل"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-red-300/80 hover:text-red-200"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeAt(i);
-                          }}
-                          aria-label="حذف"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={boardCollision}
+          onDragStart={onDragStart}
+          onDragOver={onDragOver}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => setActiveDrag(null)}
+        >
+          <SortableContext
+            items={sortableSectionIds}
+            strategy={verticalListSortingStrategy}
+          >
+            <div className="space-y-4">
+              {sections.map((section, index) => (
+                <SortableSectionCard
+                  key={section.id}
+                  section={section}
+                  index={index}
+                  memberIds={board[section.id] ?? []}
+                  membersById={memberById}
+                  settingsOpen={openSettings === section.id}
+                  onToggleSettings={() =>
+                    setOpenSettings((prev) =>
+                      prev === section.id ? null : section.id,
+                    )
+                  }
+                  onPatchSection={(patch) => patchSection(section.id, patch)}
+                  onRemoveSection={() => removeSection(section.id)}
+                  onAddMember={() => addMemberTo(section.id)}
+                  onEditMember={(id) => setEditId(id)}
+                  onRemoveMember={removeMember}
+                />
+              ))}
+            </div>
+          </SortableContext>
+
+          <DragOverlay dropAnimation={null}>
+            {activeSection ? (
+              <div className="cms-dnd-section cms-dnd-section-overlay rounded-2xl border border-violet-400/40 bg-[oklch(0.16_0.06_305)] px-4 py-3 shadow-2xl">
+                <p className="text-[10px] tracking-[0.16em] text-violet-soft uppercase">
+                  قسم #{(sectionIds.indexOf(activeSection.id) + 1) || "—"}
+                </p>
+                <p className="font-display text-lg tracking-[0.04em] text-white">
+                  {activeSection.title.ar ||
+                    activeSection.title.en ||
+                    activeSection.id}
+                </p>
+              </div>
+            ) : activeMember ? (
+              <MemberRowVisual member={activeMember} overlay />
+            ) : null}
+          </DragOverlay>
+        </DndContext>
+
+        <p className="mt-4 text-xs leading-relaxed text-white/45">
+          مسكة القسم = ترتيب الشجرة من فوق لتحت. مسكة العضو = مكانه جوّات القسم أو نقله لقسم ثاني.
+        </p>
       </SectionCard>
 
       <Dialog
         open={open}
         onOpenChange={(next) => {
-          if (!next) setEditIndex(null);
+          if (!next) setEditId(null);
         }}
       >
         <DialogContent className="cms-dialog max-h-[90dvh] overflow-y-auto border-white/12 bg-[oklch(0.14_0.06_305)] text-white sm:max-w-3xl">
@@ -300,7 +626,9 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
                   <Field label="الرتبة">
                     <AdminSelect
                       value={current.rank}
-                      onChange={(e) => patchMember({ rank: e.target.value as MemberRank })}
+                      onChange={(e) =>
+                        patchMember({ rank: e.target.value as MemberRank })
+                      }
                     >
                       {RANKS.map((r) => (
                         <option key={r} value={r}>
@@ -309,33 +637,25 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
                       ))}
                     </AdminSelect>
                   </Field>
-                  <Field label="القسم في الشجرة" hint="وين يظهر بالهيكل من فوق لتحت">
+                  <Field label="القسم" hint="أو اسحبه باليد على اللوحة">
                     <AdminSelect
-                      value={current.sectionId || orgSections[0]?.id || "crew"}
+                      value={current.sectionId || sections[0]?.id || "crew"}
                       onChange={(e) => patchMember({ sectionId: e.target.value })}
                     >
-                      {orgSections.map((section) => (
+                      {sections.map((section) => (
                         <option key={section.id} value={section.id}>
                           {section.title.ar || section.title.en || section.id}
                         </option>
                       ))}
                     </AdminSelect>
                   </Field>
-                  <Field label="ترتيب داخل القسم" hint="0 = الأول / الأعلى داخل القسم">
-                    <Input
-                      type="number"
-                      className={adminFieldClass}
-                      value={current.sortOrder ?? 0}
-                      onChange={(e) =>
-                        patchMember({ sortOrder: Number(e.target.value) || 0 })
-                      }
-                    />
-                  </Field>
                   <Field label="الحالة">
                     <AdminSelect
                       value={current.status}
                       onChange={(e) =>
-                        patchMember({ status: e.target.value as GangMember["status"] })
+                        patchMember({
+                          status: e.target.value as GangMember["status"],
+                        })
                       }
                     >
                       {STATUSES.map((s) => (
@@ -408,7 +728,9 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
                         type="number"
                         className={adminFieldClass}
                         value={current.stats[key]}
-                        onChange={(e) => patchStats(key, Number(e.target.value) || 0)}
+                        onChange={(e) =>
+                          patchStats(key, Number(e.target.value) || 0)
+                        }
                       />
                     </Field>
                   ))}
@@ -416,13 +738,23 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold tracking-wide text-violet-soft">الشارات</p>
-                    <Button type="button" size="sm" variant="secondary" onClick={addBadge}>
+                    <p className="text-sm font-semibold tracking-wide text-violet-soft">
+                      الشارات
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={addBadge}
+                    >
                       <Plus className="h-4 w-4" /> شارة
                     </Button>
                   </div>
                   {current.badges.map((badge, i) => (
-                    <div key={i} className="rounded-2xl border border-white/10 bg-black/25 p-3">
+                    <div
+                      key={i}
+                      className="rounded-2xl border border-white/10 bg-black/25 p-3"
+                    >
                       <div className="mb-2 flex justify-end">
                         <Button
                           type="button"
@@ -448,12 +780,16 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
                   type="button"
                   variant="destructive"
                   onClick={() => {
-                    if (editIndex !== null) removeAt(editIndex);
+                    if (current.id) removeMember(current.id);
                   }}
                 >
                   <Trash2 className="h-4 w-4" /> حذف
                 </Button>
-                <Button type="button" className="cms-btn-primary" onClick={() => setEditIndex(null)}>
+                <Button
+                  type="button"
+                  className="cms-btn-primary"
+                  onClick={() => setEditId(null)}
+                >
                   تم · إغلاق
                 </Button>
               </DialogFooter>
@@ -462,5 +798,313 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+type SortableSectionCardProps = {
+  section: OrgSection;
+  index: number;
+  memberIds: string[];
+  membersById: Map<string, GangMember>;
+  settingsOpen: boolean;
+  onToggleSettings: () => void;
+  onPatchSection: (patch: Partial<OrgSection>) => void;
+  onRemoveSection: () => void;
+  onAddMember: () => void;
+  onEditMember: (id: string) => void;
+  onRemoveMember: (id: string) => void;
+};
+
+function SortableSectionCard({
+  section,
+  index,
+  memberIds,
+  membersById,
+  settingsOpen,
+  onToggleSettings,
+  onPatchSection,
+  onRemoveSection,
+  onAddMember,
+  onEditMember,
+  onRemoveMember,
+}: SortableSectionCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: secKey(section.id),
+    data: { type: "section", sectionId: section.id },
+  });
+
+  const { setNodeRef: setDropRef, isOver } = useDroppable({
+    id: colKey(section.id),
+    data: { type: "container", sectionId: section.id },
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <article
+      ref={setNodeRef}
+      style={style}
+      className={cn(
+        "cms-dnd-section rounded-2xl border border-white/10 bg-black/30",
+        isDragging && "cms-dnd-section-dragging opacity-40",
+        isOver && "cms-dnd-section-over",
+      )}
+    >
+      <header className="flex flex-wrap items-center gap-2 border-b border-white/8 px-3 py-3 sm:px-4">
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          className="cms-dnd-handle inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/55 hover:text-white"
+          aria-label="سحب القسم"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] tracking-[0.16em] text-violet-soft uppercase">
+            #{index + 1} · {section.layout === "featured" ? "قيادة" : "طاقم"}
+          </p>
+          <h3 className="truncate font-display text-xl tracking-[0.04em] text-white">
+            {section.title.ar || section.title.en || section.id}
+          </h3>
+        </div>
+
+        <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-white/60">
+          <Users className="h-3.5 w-3.5" />
+          {memberIds.length}
+        </span>
+
+        <Button type="button" size="sm" variant="secondary" onClick={onToggleSettings}>
+          {settingsOpen ? (
+            <ChevronUp className="h-4 w-4" />
+          ) : (
+            <ChevronDown className="h-4 w-4" />
+          )}
+          إعدادات
+        </Button>
+        <Button type="button" size="sm" className="cms-btn-primary" onClick={onAddMember}>
+          <Plus className="h-4 w-4" /> عضو
+        </Button>
+      </header>
+
+      {settingsOpen ? (
+        <div className="space-y-3 border-b border-white/8 px-3 py-3 sm:px-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="معرّف القسم">
+              <Input
+                className={adminFieldClass}
+                dir="ltr"
+                value={section.id}
+                onChange={(e) => onPatchSection({ id: e.target.value })}
+              />
+            </Field>
+            <Field label="شكل العرض">
+              <AdminSelect
+                value={section.layout ?? "compact"}
+                onChange={(e) =>
+                  onPatchSection({ layout: e.target.value as OrgSectionLayout })
+                }
+              >
+                <option value="featured">كبير / قيادة</option>
+                <option value="compact">مضغوط / طاقم</option>
+              </AdminSelect>
+            </Field>
+          </div>
+          <LocalizedFields
+            label="عنوان القسم"
+            value={section.title}
+            onChange={(title) => onPatchSection({ title })}
+          />
+          <LocalizedFields
+            label="وصف قصير"
+            value={section.hint}
+            onChange={(hint) => onPatchSection({ hint })}
+          />
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              onClick={onRemoveSection}
+            >
+              <Trash2 className="h-4 w-4" /> حذف القسم
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <div ref={setDropRef} className="min-h-[4.5rem] space-y-2 p-3 sm:p-4">
+        <SortableContext items={memberIds} strategy={verticalListSortingStrategy}>
+          {memberIds.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-white/15 bg-black/20 px-4 py-8 text-center text-sm text-white/40">
+              اسحب أعضاء لهون أو أضف عضو جديد
+            </div>
+          ) : (
+            memberIds.map((id) => {
+              const member = membersById.get(id);
+              if (!member) return null;
+              return (
+                <SortableMemberRow
+                  key={id}
+                  member={member}
+                  onEdit={() => onEditMember(id)}
+                  onRemove={() => onRemoveMember(id)}
+                />
+              );
+            })
+          )}
+        </SortableContext>
+      </div>
+    </article>
+  );
+}
+
+function SortableMemberRow({
+  member,
+  onEdit,
+  onRemove,
+}: {
+  member: GangMember;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: member.id,
+    data: { type: "member", sectionId: member.sectionId },
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className={cn(isDragging && "opacity-30")}>
+      <MemberRowVisual
+        member={member}
+        handleRef={setActivatorNodeRef}
+        handleProps={{ ...attributes, ...listeners }}
+        onEdit={onEdit}
+        onRemove={onRemove}
+      />
+    </div>
+  );
+}
+
+function MemberRowVisual({
+  member,
+  handleRef,
+  handleProps,
+  onEdit,
+  onRemove,
+  overlay,
+}: {
+  member: GangMember;
+  handleRef?: (node: HTMLElement | null) => void;
+  handleProps?: Record<string, unknown>;
+  onEdit?: () => void;
+  onRemove?: () => void;
+  overlay?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "cms-dnd-member flex items-center gap-3 rounded-xl border border-white/10 bg-[oklch(0.15_0.05_305)] px-2.5 py-2",
+        overlay && "cms-dnd-member-overlay shadow-2xl ring-1 ring-violet-400/40",
+      )}
+    >
+      <button
+        type="button"
+        ref={handleRef}
+        className="cms-dnd-handle inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/45 hover:bg-white/5 hover:text-white"
+        aria-label="سحب العضو"
+        {...handleProps}
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+
+      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-white/10 bg-black/40">
+        {member.image ? (
+          <img src={member.image} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <div className="flex h-full items-center justify-center text-[9px] text-white/30">
+            —
+          </div>
+        )}
+      </div>
+
+      <button type="button" className="min-w-0 flex-1 text-start" onClick={onEdit}>
+        <p className="truncate font-semibold text-white">
+          {member.name || "عضو بدون اسم"}
+        </p>
+        <p className="truncate text-[11px] text-white/40">
+          {member.alias || "—"} · {member.rank}
+        </p>
+      </button>
+
+      <span
+        className="hidden rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.08em] text-white sm:inline"
+        style={{ background: member.accent || "#7c3aed" }}
+      >
+        {member.rank}
+      </span>
+
+      <span
+        className={cn(
+          "rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em]",
+          member.status === "live" && "bg-red-500/25 text-red-100",
+          member.status === "online" && "bg-emerald-500/25 text-emerald-100",
+          member.status === "offline" && "bg-zinc-600/40 text-zinc-200",
+        )}
+      >
+        {member.status}
+      </span>
+
+      {!overlay ? (
+        <div className="flex shrink-0 items-center gap-0.5">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 text-white/70 hover:text-white"
+            onClick={onEdit}
+            aria-label="تعديل"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 text-red-300/80 hover:text-red-200"
+            onClick={onRemove}
+            aria-label="حذف"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }
