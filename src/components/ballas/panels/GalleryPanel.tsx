@@ -136,6 +136,7 @@ export function GalleryPanel() {
                       alt={title}
                       className="ballas-gallery-media absolute inset-0 h-full w-full object-cover"
                       loading="lazy"
+                      decoding="async"
                     />
                     <div className="ballas-gallery-veil absolute inset-0" />
                     <div className="absolute inset-0 opacity-0 transition duration-500 group-hover:opacity-100">

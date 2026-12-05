@@ -7,6 +7,7 @@ type BallasLogoProps = {
   showWordmark?: boolean;
   size?: "sm" | "md" | "lg" | "hero";
   glow?: boolean;
+  priority?: boolean;
 };
 
 const sizes = {
@@ -21,6 +22,7 @@ export function BallasLogo({
   markClassName,
   size = "md",
   glow = size === "hero" || size === "lg",
+  priority = size === "hero",
 }: BallasLogoProps) {
   return (
     <div
@@ -43,6 +45,8 @@ export function BallasLogo({
         src="/ballas-logo.png"
         alt="The Ballas"
         draggable={false}
+        decoding="async"
+        fetchPriority={priority ? "high" : "low"}
         className={cn(
           sizes[size],
           "ballas-logo-mark relative z-10 object-contain select-none",

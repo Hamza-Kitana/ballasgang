@@ -158,6 +158,7 @@ export function RulesPanel() {
                     alt=""
                     className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
                     loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.12_0.05_305)] via-black/35 to-black/15" />
 

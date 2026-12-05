@@ -38,6 +38,7 @@ export function LiveCard({ member, index = 0, onOpen }: LiveCardProps) {
           alt={member.name}
           className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
           loading="lazy"
+          decoding="async"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/15" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,oklch(0.55_0.22_25/0.18),transparent_55%)] opacity-0 transition group-hover:opacity-100" />

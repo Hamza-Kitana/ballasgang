@@ -52,6 +52,7 @@ export function MemberCard({
             alt={member.name}
             className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
             loading="lazy"
+            decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
 

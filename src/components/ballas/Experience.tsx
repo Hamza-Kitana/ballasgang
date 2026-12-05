@@ -3,6 +3,7 @@ import { Atmosphere } from "@/components/ballas/Atmosphere";
 import { LoadingScreen } from "@/components/ballas/LoadingScreen";
 import { Stage } from "@/components/ballas/Stage";
 import { BallasMusic } from "@/components/ballas/BallasMusic";
+import { usePageVisibility } from "@/hooks/usePageVisibility";
 
 type Phase = "loading" | "ready";
 
@@ -10,6 +11,8 @@ export function Experience() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [progress, setProgress] = useState(0);
   const [musicOn, setMusicOn] = useState(false);
+  /* Keep html.is-page-hidden in sync even before Atmosphere mounts. */
+  usePageVisibility();
 
   useEffect(() => {
     let frame = 0;

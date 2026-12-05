@@ -43,6 +43,7 @@ function ProductCard({
           alt={loc(product.name, locale)}
           className="ballas-shop-card-img h-full w-full object-cover"
           loading="lazy"
+          decoding="async"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[oklch(0.12_0.06_305)] via-[oklch(0.12_0.06_305/0.3)] to-transparent" />
         <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-1.5 p-2">

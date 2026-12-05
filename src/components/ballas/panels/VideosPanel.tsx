@@ -69,6 +69,7 @@ export function VideosPanel() {
                       alt=""
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                       loading="lazy"
+                      decoding="async"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/10" />
 

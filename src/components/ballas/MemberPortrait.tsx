@@ -40,6 +40,7 @@ export function MemberPortrait({
           alt={member.name}
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
+          decoding="async"
           onError={() => setFailed(true)}
         />
       ) : (

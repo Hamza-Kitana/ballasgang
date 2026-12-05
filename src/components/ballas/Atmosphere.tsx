@@ -1,9 +1,21 @@
+import { useEffect, useRef } from "react";
 import { useSiteData } from "@/data/SiteDataProvider";
 import { extractYoutubeId } from "@/lib/youtube";
+import { usePageVisibility } from "@/hooks/usePageVisibility";
+
+function postYoutubeCommand(iframe: HTMLIFrameElement | null, func: "playVideo" | "pauseVideo" | "mute") {
+  if (!iframe?.contentWindow) return;
+  iframe.contentWindow.postMessage(
+    JSON.stringify({ event: "command", func, args: [] }),
+    "*",
+  );
+}
 
 /** Cinematic Ballas reel as full-site backdrop */
 export function Atmosphere() {
   const { data } = useSiteData();
+  const pageVisible = usePageVisibility();
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const videoId =
     extractYoutubeId(data.settings.bgVideoId) || "-v1nh3KeKAM";
 
@@ -20,13 +32,30 @@ export function Atmosphere() {
     `&fs=0`,
     `&loop=1`,
     `&playlist=${videoId}`,
-    `&enablejsapi=0`,
+    `&enablejsapi=1`,
+    `&origin=${typeof window !== "undefined" ? encodeURIComponent(window.location.origin) : ""}`,
   ].join("");
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    if (pageVisible) {
+      postYoutubeCommand(iframe, "mute");
+      postYoutubeCommand(iframe, "playVideo");
+    } else {
+      postYoutubeCommand(iframe, "pauseVideo");
+    }
+  }, [pageVisible, videoId]);
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[oklch(0.08_0.04_305)]">
-      <div className="ballas-bg-video absolute inset-0" aria-hidden>
+      <div
+        className="ballas-bg-video absolute inset-0"
+        aria-hidden
+        style={{ visibility: pageVisible ? "visible" : "hidden" }}
+      >
         <iframe
+          ref={iframeRef}
           key={videoId}
           src={videoSrc}
           title=""
@@ -36,6 +65,9 @@ export function Atmosphere() {
           loading="eager"
         />
       </div>
+
+      {/* Grade overlay replaces live CSS filter on the video plane (same look, cheaper). */}
+      <div className="ballas-bg-grade absolute inset-0" />
 
       {/* Soft purple cinematic veils — keep UI readable */}
       <div className="absolute inset-0 bg-[oklch(0.1_0.06_305/0.28)]" />

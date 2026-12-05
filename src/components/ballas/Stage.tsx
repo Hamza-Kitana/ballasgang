@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { HomePanel } from "@/components/ballas/panels/HomePanel";
 import { MembersPanel } from "@/components/ballas/panels/MembersPanel";
@@ -60,8 +60,10 @@ export function Stage() {
     // Swap content mid-sting so it reveals under the title card
     timers.current.push(
       window.setTimeout(() => {
-        setTab(next);
-        setFlash((n) => n + 1);
+        startTransition(() => {
+          setTab(next);
+          setFlash((n) => n + 1);
+        });
       }, 420),
     );
     timers.current.push(
@@ -180,9 +182,9 @@ export function Stage() {
         )}
       >
         <div
-          key={`${tab}-${flash}`}
+          key={tab}
           className={cn(
-            "h-full",
+            "h-full contain-layout",
             flash > 0 && (direction === "next" ? "panel-enter-next" : "panel-enter-prev"),
           )}
         >

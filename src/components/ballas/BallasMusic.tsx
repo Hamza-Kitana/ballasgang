@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSiteData } from "@/data/SiteDataProvider";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { usePageVisibility } from "@/hooks/usePageVisibility";
 import { extractYoutubeId } from "@/lib/youtube";
 import { loadYouTubeApi, type YtPlayer } from "@/lib/youtube-api";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ type BallasMusicProps = {
 export function BallasMusic({ active }: BallasMusicProps) {
   const { t } = useLanguage();
   const { data } = useSiteData();
+  const pageVisible = usePageVisibility();
   const trackId =
     extractYoutubeId(data.settings.musicTrackId) || BALLAS_TRACK_ID;
   const hostRef = useRef<HTMLDivElement>(null);
@@ -79,7 +81,7 @@ export function BallasMusic({ active }: BallasMusicProps) {
     const player = playerRef.current;
     if (!player || !ready) return;
 
-    if (!active) {
+    if (!active || !pageVisible) {
       player.pauseVideo();
       return;
     }
@@ -91,7 +93,7 @@ export function BallasMusic({ active }: BallasMusicProps) {
       player.unMute();
       player.playVideo();
     }
-  }, [active, muted, ready, volume]);
+  }, [active, muted, ready, volume, pageVisible]);
 
   if (!active) return null;
 
