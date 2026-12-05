@@ -75,6 +75,17 @@ export type GangVideo = {
   featured?: boolean;
 };
 
+export type GallerySpan = "normal" | "wide" | "tall" | "hero";
+
+export type GalleryItem = {
+  id: string;
+  title: Localized;
+  blurb: Localized;
+  image: string;
+  featured?: boolean;
+  span?: GallerySpan;
+};
+
 export type SiteContent = {
   powerWord: Localized;
   loadingLabel: Localized;
@@ -111,9 +122,12 @@ export type SiteData = {
   joinSteps: JoinStep[];
   shopProducts: ShopProduct[];
   videos: GangVideo[];
+  gallery: GalleryItem[];
   settings: SiteSettings;
   content: SiteContent;
 };
+
+export const gallerySpans: GallerySpan[] = ["normal", "wide", "tall", "hero"];
 
 export const ruleCategories: RuleCategory[] = [
   "leadership",

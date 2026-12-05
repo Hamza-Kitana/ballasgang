@@ -2,7 +2,7 @@
 
 import type { SiteData } from "@/data/site-types";
 import { SectionCard } from "../fields";
-import { Users, ScrollText, ShoppingBag, ListOrdered, Database, Film } from "lucide-react";
+import { Users, ScrollText, ShoppingBag, ListOrdered, Database, Film, Images } from "lucide-react";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
@@ -30,6 +30,7 @@ export function OverviewSection({
   const stats = [
     { label: "أعضاء", value: site.members.length, icon: Users },
     { label: "فيديوهات", value: (site.videos ?? []).length, icon: Film },
+    { label: "معرض", value: (site.gallery ?? []).length, icon: Images },
     { label: "قوانين", value: site.rules.length, icon: ScrollText },
     { label: "منتجات", value: site.shopProducts.length, icon: ShoppingBag },
     { label: "خطوات انضمام", value: site.joinSteps.length, icon: ListOrdered },

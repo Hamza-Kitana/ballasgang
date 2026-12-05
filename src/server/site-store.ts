@@ -31,6 +31,12 @@ function localFilePath() {
 let memoryCache: { data: SiteData; at: number } | null = null;
 const CACHE_TTL_MS = 8_000;
 
+/** If remote/local data predates gallery, show the default vault until CMS saves. */
+function withGalleryFallback(data: SiteData): SiteData {
+  if ((data.gallery?.length ?? 0) > 0) return data;
+  return { ...data, gallery: buildDefaultSiteData().gallery };
+}
+
 async function readLocalFile(): Promise<SiteData | null> {
   try {
     const raw = await readFile(localFilePath(), "utf8");
@@ -63,7 +69,7 @@ export async function getSiteData(options?: { force?: boolean }): Promise<SiteDa
   // 1) JSONBin primary
   if (isJsonBinConfigured() && hasBinId()) {
     try {
-      const remote = await readSiteBin();
+      const remote = withGalleryFallback(await readSiteBin());
       setCache(remote);
       void writeLocalFile(remote);
       return remote;
@@ -75,8 +81,9 @@ export async function getSiteData(options?: { force?: boolean }): Promise<SiteDa
   // 2) Local file fallback (dev /tmp on serverless)
   const local = await readLocalFile();
   if (local) {
-    setCache(local);
-    return local;
+    const hydrated = withGalleryFallback(local);
+    setCache(hydrated);
+    return hydrated;
   }
 
   // 3) Built-in defaults

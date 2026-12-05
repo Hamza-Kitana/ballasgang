@@ -13,6 +13,7 @@ import {
   FileText,
   Shield,
   Film,
+  Images,
   Menu,
   X,
   LogOut,
@@ -26,6 +27,7 @@ export type AdminSectionId =
   | "gang"
   | "members"
   | "videos"
+  | "gallery"
   | "rules"
   | "shop"
   | "join"
@@ -37,6 +39,7 @@ const NAV: { id: AdminSectionId; label: string; labelAr: string; icon: typeof La
   { id: "gang", label: "Gang", labelAr: "العصابة", icon: Shield },
   { id: "members", label: "Members", labelAr: "الأعضاء", icon: Users },
   { id: "videos", label: "Videos", labelAr: "فيديوهات", icon: Film },
+  { id: "gallery", label: "Gallery", labelAr: "المعرض", icon: Images },
   { id: "rules", label: "Rules", labelAr: "القوانين", icon: ScrollText },
   { id: "shop", label: "Shop", labelAr: "المتجر", icon: ShoppingBag },
   { id: "join", label: "Join", labelAr: "الانضمام", icon: UserPlus },

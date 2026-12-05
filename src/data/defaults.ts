@@ -34,6 +34,89 @@ export function buildDefaultSiteData(): SiteData {
         featured: true,
       },
     ],
+    gallery: [
+      {
+        id: "purple-crown",
+        title: { ar: "تاج البنفسج", en: "Purple Crown" },
+        blurb: {
+          ar: "الليلة الأولى تحت تاج Ballas — الشارع بيحكي.",
+          en: "First night under the Ballas crown — the street talks.",
+        },
+        image: "/og-cover.jpg",
+        featured: true,
+        span: "hero",
+      },
+      {
+        id: "garage-night",
+        title: { ar: "كراج الليل", en: "Night Garage" },
+        blurb: {
+          ar: "محركات، دخان بنفسجي، وأوامر من البوس.",
+          en: "Engines, purple smoke, and orders from the boss.",
+        },
+        image: "/shop/shop-garage.jpg",
+        span: "tall",
+      },
+      {
+        id: "clubhouse",
+        title: { ar: "النادي السري", en: "The Clubhouse" },
+        blurb: {
+          ar: "غرفة القرار — وين الولاء بيتختبر.",
+          en: "The war room — where loyalty gets tested.",
+        },
+        image: "/shop/shop-clubhouse.jpg",
+        span: "wide",
+      },
+      {
+        id: "traphouse",
+        title: { ar: "البيت البنفسجي", en: "Purple Trap" },
+        blurb: {
+          ar: "زاوية Davis اللي ما حدا بدخلها بدون إذن.",
+          en: "The Davis corner nobody enters without permission.",
+        },
+        image: "/shop/shop-traphouse.jpg",
+        span: "normal",
+      },
+      {
+        id: "streetwear",
+        title: { ar: "لبس الشارع", en: "Street Fit" },
+        blurb: {
+          ar: "بنفسجي على الجلد — هذا الزي مش موضة، هو هوية.",
+          en: "Purple on skin — this fit isn't fashion, it's identity.",
+        },
+        image: "/shop/shop-streetwear.jpg",
+        span: "normal",
+      },
+      {
+        id: "sultan-run",
+        title: { ar: "رن السلطان", en: "Sultan Run" },
+        blurb: {
+          ar: "لفّة سريعة على التيرف قبل ما تغيب الشمس.",
+          en: "A quick turf lap before the sun drops.",
+        },
+        image: "/shop/shop-sultan.jpg",
+        span: "wide",
+      },
+      {
+        id: "buffalo-block",
+        title: { ar: "بلوك البافلو", en: "Buffalo Block" },
+        blurb: {
+          ar: "محرك ثقيل، حضور أثقل.",
+          en: "Heavy engine. Heavier presence.",
+        },
+        image: "/shop/shop-buffalo.jpg",
+        span: "normal",
+      },
+      {
+        id: "elegy-flare",
+        title: { ar: "وميض إليجي", en: "Elegy Flare" },
+        blurb: {
+          ar: "سرعة بنفسجية تقطع East LS.",
+          en: "Purple speed cutting through East LS.",
+        },
+        image: "/shop/shop-elegy.jpg",
+        span: "tall",
+      },
+    ],
     settings: {
       bgVideoId: "-v1nh3KeKAM",
       musicTrackId: "7j06hETnyzc",

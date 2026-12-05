@@ -18,6 +18,7 @@ import { MembersSection } from "./sections/MembersSection";
 import { RulesSection } from "./sections/RulesSection";
 import { ShopSection } from "./sections/ShopSection";
 import { VideosSection } from "./sections/VideosSection";
+import { GallerySection } from "./sections/GallerySection";
 import { JoinSection } from "./sections/JoinSection";
 import { SettingsSection } from "./sections/SettingsSection";
 import { ContentSection } from "./sections/ContentSection";
@@ -264,6 +265,8 @@ export function AdminApp() {
         return <MembersSection site={site} onPatch={onPatch} />;
       case "videos":
         return <VideosSection site={site} onPatch={onPatch} />;
+      case "gallery":
+        return <GallerySection site={site} onPatch={onPatch} />;
       case "rules":
         return <RulesSection site={site} onPatch={onPatch} />;
       case "shop":
