@@ -2405,6 +2405,32 @@ html[lang="ar"] .ballas-power-word {
     radial-gradient(ellipse at 80% 20%, oklch(0.55 0.28 305 / 0.28), transparent 50%);
 }
 
+/* ── Gallery stage: banner behind nav, edge-to-edge ── */
+.ballas-stage-gallery {
+  padding-inline: 0 !important;
+  padding-top: 0 !important;
+}
+
+.ballas-stage-gallery > header {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 40;
+  padding-inline: 0.75rem;
+  padding-top: max(0.65rem, env(safe-area-inset-top));
+}
+
+@media (min-width: 640px) {
+  .ballas-stage-gallery > header {
+    padding-inline: 1.25rem;
+    padding-top: 1rem;
+  }
+}
+
+.ballas-stage-gallery > main {
+  margin-top: 0 !important;
+}
+
 /* ── Ballas Gallery (bento vault) ── */
 .ballas-gallery-panel {
   isolation: isolate;
@@ -2415,23 +2441,24 @@ html[lang="ar"] .ballas-power-word {
   inset-inline: 0;
   top: 0;
   z-index: 0;
-  height: clamp(17rem, 48vh, 30rem);
+  width: 100%;
+  height: clamp(20rem, 56vh, 36rem);
   overflow: hidden;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(
     to bottom,
     #000 0%,
-    #000 38%,
-    rgba(0, 0, 0, 0.78) 58%,
-    rgba(0, 0, 0, 0.35) 78%,
+    #000 42%,
+    rgba(0, 0, 0, 0.78) 62%,
+    rgba(0, 0, 0, 0.32) 82%,
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
     #000 0%,
-    #000 38%,
-    rgba(0, 0, 0, 0.78) 58%,
-    rgba(0, 0, 0, 0.35) 78%,
+    #000 42%,
+    rgba(0, 0, 0, 0.78) 62%,
+    rgba(0, 0, 0, 0.32) 82%,
     transparent 100%
   );
 }
@@ -2475,12 +2502,19 @@ html[lang="ar"] .ballas-power-word {
   background:
     linear-gradient(
       180deg,
-      oklch(0.1 0.05 305 / 0.55) 0%,
-      oklch(0.1 0.05 305 / 0.18) 34%,
-      oklch(0.08 0.05 305 / 0.42) 68%,
+      oklch(0.1 0.05 305 / 0.42) 0%,
+      oklch(0.1 0.05 305 / 0.14) 28%,
+      oklch(0.08 0.05 305 / 0.38) 68%,
       transparent 100%
     ),
-    radial-gradient(ellipse at 50% 12%, oklch(0.55 0.28 305 / 0.32), transparent 52%);
+    radial-gradient(ellipse at 50% 8%, oklch(0.55 0.28 305 / 0.28), transparent 52%);
+}
+
+.ballas-stage-gallery .ballas-nav-rail {
+  background: oklch(0.12 0.05 305 / 0.42);
+  border-color: oklch(1 0 0 / 0.12);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
 }
 
 .ballas-gallery-banner-edge {
@@ -2500,6 +2534,21 @@ html[lang="ar"] .ballas-power-word {
 .ballas-gallery-chrome {
   position: relative;
   z-index: 2;
+  padding-inline: 0.75rem;
+  padding-top: calc(4.6rem + env(safe-area-inset-top, 0px));
+}
+
+@media (min-width: 640px) {
+  .ballas-gallery-chrome {
+    padding-inline: 1.25rem;
+    padding-top: calc(5.4rem + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (min-width: 768px) {
+  .ballas-gallery-chrome {
+    padding-top: calc(5.8rem + env(safe-area-inset-top, 0px));
+  }
 }
 
 .ballas-gallery-chrome h2,
@@ -2507,6 +2556,16 @@ html[lang="ar"] .ballas-power-word {
   text-shadow:
     0 2px 18px rgba(0, 0, 0, 0.75),
     0 0 28px oklch(0.45 0.22 305 / 0.35);
+}
+
+.ballas-gallery-panel .panel-scroll {
+  padding-inline: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .ballas-gallery-panel .panel-scroll {
+    padding-inline: 1.25rem;
+  }
 }
 
 .ballas-gallery-banner-lead {

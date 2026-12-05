@@ -117,8 +117,15 @@ export function Stage() {
       );
     });
 
+  const isGallery = tab === "gallery";
+
   return (
-    <div className="relative z-10 flex h-full flex-col px-3 pt-[max(0.65rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 sm:pb-4">
+    <div
+      className={cn(
+        "relative z-10 flex h-full flex-col px-3 pt-[max(0.65rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 sm:pb-4",
+        isGallery && "ballas-stage-gallery",
+      )}
+    >
       {/* Desktop top bar — floating cinema rail */}
       <header className="relative z-30 hidden shrink-0 md:block">
         <div
@@ -176,7 +183,11 @@ export function Stage() {
       <main
         className={cn(
           "relative min-h-0 flex-1 overflow-hidden pb-2",
-          tab === "shop" ? "mt-1.5 md:mt-2" : "mt-3 md:mt-4",
+          isGallery
+            ? "mt-0"
+            : tab === "shop"
+              ? "mt-1.5 md:mt-2"
+              : "mt-3 md:mt-4",
           "mb-[5rem] md:mb-0",
           (tab === "members" || tab === "join") && "-mx-1 px-1 sm:-mx-2 sm:px-2",
         )}
