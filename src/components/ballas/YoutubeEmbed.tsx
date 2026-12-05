@@ -16,6 +16,9 @@ type YoutubeEmbedProps = {
   youtubeUrl: string;
   title: string;
   autoplay?: boolean;
+  mute?: boolean;
+  controls?: boolean;
+  loop?: boolean;
   className?: string;
   blockedTitle: string;
   blockedBody: string;
@@ -26,6 +29,9 @@ export function YoutubeEmbed({
   youtubeUrl,
   title,
   autoplay = false,
+  mute = false,
+  controls = true,
+  loop = false,
   className,
   blockedTitle,
   blockedBody,
@@ -72,21 +78,40 @@ export function YoutubeEmbed({
         height: "100%",
         playerVars: {
           autoplay: autoplay ? 1 : 0,
+          mute: mute || autoplay ? 1 : 0,
+          controls: controls ? 1 : 0,
           rel: 0,
           modestbranding: 1,
           playsinline: 1,
+          loop: loop ? 1 : 0,
+          ...(loop ? { playlist: videoId } : {}),
           ...(typeof window !== "undefined"
             ? { origin: window.location.origin }
             : {}),
         },
         events: {
           onReady: (e) => {
-            if (autoplay) {
-              try {
-                e.target.playVideo();
-              } catch {
-                /* ignore autoplay blocks */
+            try {
+              if (mute) {
+                e.target.mute();
+                e.target.setVolume(0);
               }
+              if (autoplay) {
+                e.target.playVideo();
+                if (!mute) {
+                  // User opened theater — unmute after play starts from the click gesture.
+                  window.setTimeout(() => {
+                    try {
+                      e.target.unMute();
+                      e.target.setVolume(100);
+                    } catch {
+                      /* ignore */
+                    }
+                  }, 120);
+                }
+              }
+            } catch {
+              /* ignore autoplay blocks */
             }
           },
           onError: (e) => {
@@ -107,7 +132,7 @@ export function YoutubeEmbed({
       playerRef.current = null;
       mountEl.innerHTML = "";
     };
-  }, [videoId, autoplay, reactId]);
+  }, [videoId, autoplay, mute, controls, loop, reactId]);
 
   if (!videoId || !watchUrl) {
     return (
@@ -156,7 +181,10 @@ export function YoutubeEmbed({
 
   return (
     <div className={cn("relative aspect-video overflow-hidden bg-black", className)}>
-      <div ref={hostRef} className="absolute inset-0 [&>div]:h-full [&>div]:w-full [&_iframe]:h-full [&_iframe]:w-full" />
+      <div
+        ref={hostRef}
+        className="absolute inset-0 [&>div]:h-full [&>div]:w-full [&_iframe]:h-full [&_iframe]:w-full"
+      />
     </div>
   );
 }

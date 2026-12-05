@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { PanelChrome } from "@/components/ballas/PanelChrome";
 import { YoutubeEmbed } from "@/components/ballas/YoutubeEmbed";
@@ -14,6 +14,73 @@ import { loc, type GangVideo } from "@/data/site-types";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { extractYoutubeId, youtubeThumbUrl, youtubeWatchUrl } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
+
+function CardPreview({
+  video,
+  title,
+  paused,
+  blockedTitle,
+  blockedBody,
+  openExternalLabel,
+}: {
+  video: GangVideo;
+  title: string;
+  paused: boolean;
+  blockedTitle: string;
+  blockedBody: string;
+  openExternalLabel: string;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  const thumb =
+    youtubeThumbUrl(video.youtubeUrl) ||
+    `https://i.ytimg.com/vi/${extractYoutubeId(video.youtubeUrl) || ""}/hqdefault.jpg`;
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
+      { threshold: 0.4, rootMargin: "40px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const playPreview = inView && !paused;
+
+  return (
+    <div ref={rootRef} className="absolute inset-0">
+      <img
+        src={thumb}
+        alt=""
+        className={cn(
+          "h-full w-full object-cover transition duration-700",
+          playPreview ? "opacity-0" : "opacity-100 group-hover:scale-105",
+        )}
+        loading="lazy"
+        decoding="async"
+      />
+      {playPreview ? (
+        <div className="pointer-events-none absolute inset-0">
+          <YoutubeEmbed
+            key={`${video.id}-preview`}
+            youtubeUrl={video.youtubeUrl}
+            title={title}
+            autoplay
+            mute
+            controls={false}
+            loop
+            className="!aspect-auto h-full w-full"
+            blockedTitle={blockedTitle}
+            blockedBody={blockedBody}
+            openExternalLabel={openExternalLabel}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function VideosPanel() {
   const { t, locale } = useLanguage();
@@ -43,9 +110,6 @@ export function VideosPanel() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {videos.map((video, index) => {
-              const thumb =
-                youtubeThumbUrl(video.youtubeUrl) ||
-                `https://i.ytimg.com/vi/${extractYoutubeId(video.youtubeUrl) || ""}/hqdefault.jpg`;
               const title = loc(video.title, locale).trim() || t.videos.watch;
               const blurb = loc(video.blurb, locale).trim();
 
@@ -55,23 +119,24 @@ export function VideosPanel() {
                   type="button"
                   onClick={() => setActive(video)}
                   className={cn(
-                    "ballas-rise group relative w-full overflow-hidden rounded-[1.25rem] text-start",
+                    "group relative w-full overflow-hidden rounded-[1.25rem] text-start",
                     "border border-white/12 bg-[oklch(0.14_0.05_305)]",
-                    "transition duration-300 hover:-translate-y-1.5 hover:border-primary/55",
+                    "transition duration-300 hover:border-primary/55",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
                     "shadow-[0_16px_40px_-28px_rgba(0,0,0,0.8)]",
                   )}
                   style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden">
-                    <img
-                      src={thumb}
-                      alt=""
-                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                      loading="lazy"
-                      decoding="async"
+                  <div className="relative aspect-[16/10] overflow-hidden bg-black">
+                    <CardPreview
+                      video={video}
+                      title={title}
+                      paused={active?.id === video.id}
+                      blockedTitle={t.videos.blockedTitle}
+                      blockedBody={t.videos.blockedBody}
+                      openExternalLabel={t.videos.openYoutube}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/10" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/25 to-black/10" />
 
                     <div className="absolute start-2.5 top-2.5 z-10 flex items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#ff0033] px-2.5 py-1 text-[9px] font-black tracking-[0.14em] text-white">
@@ -84,8 +149,8 @@ export function VideosPanel() {
                       ) : null}
                     </div>
 
-                    <div className="absolute inset-0 z-10 flex items-center justify-center">
-                      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/35 bg-primary/95 text-lg text-white shadow-[0_0_28px_oklch(0.64_0.28_305/0.5)] transition duration-300 group-hover:scale-110">
+                    <div className="absolute inset-0 z-10 flex items-center justify-center opacity-90 transition group-hover:opacity-100">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/35 bg-black/45 text-base text-white backdrop-blur-md transition duration-300 group-hover:scale-110 group-hover:bg-primary/90">
                         ▶
                       </span>
                     </div>
@@ -148,10 +213,12 @@ export function VideosPanel() {
               </div>
 
               <YoutubeEmbed
-                key={active.id}
+                key={`${active.id}-theater`}
                 youtubeUrl={active.youtubeUrl}
                 title={loc(active.title, locale).trim() || t.videos.watch}
                 autoplay
+                mute={false}
+                controls
                 blockedTitle={t.videos.blockedTitle}
                 blockedBody={t.videos.blockedBody}
                 openExternalLabel={t.videos.openYoutube}
