@@ -87,6 +87,19 @@ export function GallerySection({ site, onPatch }: GallerySectionProps) {
   return (
     <>
       <SectionCard
+        title="بنر المعرض"
+        subtitle="صورة عريضة فوق المعرض — بتختفي تدريجي من تحت بطريقة سينمائية"
+      >
+        <ImageField
+          label="صورة البنر"
+          value={site.galleryBanner ?? ""}
+          onChange={(galleryBanner) => onPatch({ galleryBanner })}
+          aspect="video"
+          hint="مستطيل عريض يفضّل · إذا فاضي بياخد أول صورة مميزة"
+        />
+      </SectionCard>
+
+      <SectionCard
         title="معرض العصابة"
         subtitle="صور الشارع — ارفع صورة واختار حجم العرض بالمعرض"
         actions={

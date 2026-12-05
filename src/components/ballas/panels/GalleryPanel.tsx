@@ -23,6 +23,11 @@ export function GalleryPanel() {
   const { t, locale } = useLanguage();
   const { data } = useSiteData();
   const items = data.gallery ?? [];
+  const bannerSrc =
+    data.galleryBanner?.trim() ||
+    items.find((item) => item.featured)?.image ||
+    items[0]?.image ||
+    "";
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const active = activeIndex !== null ? items[activeIndex] ?? null : null;
@@ -92,26 +97,34 @@ export function GalleryPanel() {
           </div>
         ) : (
           <>
-            <section className="ballas-gallery-intro relative overflow-hidden rounded-[1.35rem]">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_15%_0%,oklch(0.55_0.28_305/0.42),transparent_55%)]" />
-              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,oklch(0.18_0.08_305/0.85),oklch(0.1_0.05_305/0.55))]" />
-              <div className="relative flex flex-col gap-3 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
-                <div className="max-w-2xl text-start">
-                  <p className="text-[10px] tracking-[0.22em] text-violet-soft uppercase">
-                    {t.gallery.vault}
-                  </p>
-                  <h3 className="font-display mt-2 text-[clamp(1.7rem,4.5vw,2.6rem)] leading-none tracking-[0.05em] text-white">
-                    {t.gallery.introTitle}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-white/75">
-                    {t.gallery.introBody}
+            {bannerSrc ? (
+              <section className="ballas-gallery-banner ballas-rise" aria-label={t.gallery.vault}>
+                <img
+                  src={bannerSrc}
+                  alt=""
+                  className="ballas-gallery-banner-media"
+                  draggable={false}
+                  decoding="async"
+                />
+                <div className="ballas-gallery-banner-wash" />
+                <div className="ballas-gallery-banner-copy">
+                  <div className="max-w-2xl text-start">
+                    <p className="text-[10px] tracking-[0.22em] text-violet-soft uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
+                      {t.gallery.vault}
+                    </p>
+                    <h3 className="font-display mt-2 text-[clamp(1.85rem,5vw,3rem)] leading-none tracking-[0.05em] text-white drop-shadow-[0_4px_22px_rgba(0,0,0,0.7)]">
+                      {t.gallery.introTitle}
+                    </h3>
+                    <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-white/80 drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">
+                      {t.gallery.introBody}
+                    </p>
+                  </div>
+                  <p className="mt-4 text-[10px] tracking-[0.18em] text-violet-soft/90 uppercase sm:mt-5">
+                    {t.gallery.tapHint}
                   </p>
                 </div>
-                <p className="text-[10px] tracking-[0.18em] text-violet-soft/90 uppercase">
-                  {t.gallery.tapHint}
-                </p>
-              </div>
-            </section>
+              </section>
+            ) : null}
 
             <div className="ballas-gallery-grid">
               {items.map((item, index) => {

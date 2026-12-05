@@ -140,6 +140,8 @@ export type SiteData = {
   shopProducts: ShopProduct[];
   videos: GangVideo[];
   gallery: GalleryItem[];
+  /** Full-bleed banner at the top of the public gallery (fades out at the bottom). */
+  galleryBanner: string;
   settings: SiteSettings;
   content: SiteContent;
 };

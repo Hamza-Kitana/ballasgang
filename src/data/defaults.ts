@@ -130,6 +130,7 @@ export function buildDefaultSiteData(): SiteData {
         span: "tall",
       },
     ],
+    galleryBanner: "/og-cover.jpg",
     settings: {
       bgVideoId: "-v1nh3KeKAM",
       musicTrackId: "7j06hETnyzc",

@@ -101,6 +101,7 @@ export const siteDataSchema = z.object({
   shopProducts: z.array(shopProductSchema),
   videos: z.array(gangVideoSchema).default([]),
   gallery: z.array(galleryItemSchema).default([]),
+  galleryBanner: z.string().default(""),
   settings: z.object({
     bgVideoId: z.string(),
     musicTrackId: z.string(),
