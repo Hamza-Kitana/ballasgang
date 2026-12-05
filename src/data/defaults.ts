@@ -5,15 +5,13 @@ import { defaultOrgSections, type SiteData } from "@/data/site-types";
 export function buildDefaultSiteData(): SiteData {
   const orgSections = defaultOrgSections();
   const members = structuredClone(seedMembers).map((member, index) => {
-    const isLeader = member.rank === "Boss" || member.rank === "OG";
+    const sectionId =
+      member.rank === "Boss" ? "leadership" : member.rank === "OG" ? "command" : "crew";
     return {
       ...member,
-      sectionId: isLeader ? "leadership" : "crew",
-      sortOrder: isLeader
-        ? member.rank === "Boss"
-          ? 0
-          : 1
-        : index,
+      sectionId,
+      sortOrder:
+        member.rank === "Boss" ? 0 : member.rank === "OG" ? 0 : index,
     };
   });
 

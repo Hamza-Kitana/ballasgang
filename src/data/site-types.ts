@@ -181,23 +181,32 @@ export function defaultOrgSections(): OrgSection[] {
   return [
     {
       id: "leadership",
-      title: { ar: "القيادة", en: "Leadership" },
-      hint: { ar: "التاج فوق الشجرة", en: "Crown of the tree" },
+      title: { ar: "البوس", en: "Boss" },
+      hint: { ar: "تاج الشجرة", en: "Crown of the tree" },
       sortOrder: 0,
+      layout: "featured",
+    },
+    {
+      id: "command",
+      title: { ar: "الكو بوس", en: "Co-Boss" },
+      hint: { ar: "تحت التاج مباشرة", en: "Directly under the crown" },
+      sortOrder: 1,
       layout: "featured",
     },
     {
       id: "crew",
       title: { ar: "الأعضاء", en: "Crew" },
-      hint: { ar: "طاقم الشارع تحت القيادة", en: "Street crew under command" },
-      sortOrder: 1,
+      hint: { ar: "طاقم الشارع", en: "Street crew" },
+      sortOrder: 2,
       layout: "compact",
     },
   ];
 }
 
 function fallbackSectionId(member: GangMember) {
-  return member.rank === "Boss" || member.rank === "OG" ? "leadership" : "crew";
+  if (member.rank === "Boss") return "leadership";
+  if (member.rank === "OG") return "command";
+  return "crew";
 }
 
 export type OrgTreeLevel = {
@@ -234,10 +243,20 @@ export function buildOrgTree(
 
   return sections
     .map((section) => {
+      const rankWeight = (rank: GangMember["rank"]) => {
+        if (rank === "Boss") return 0;
+        if (rank === "OG") return 1;
+        if (rank === "Shot Caller") return 2;
+        if (rank === "Enforcer") return 3;
+        if (rank === "Soldier") return 4;
+        return 5;
+      };
       const list = [...(buckets.get(section.id) ?? [])].sort((a, b) => {
         const ao = a.sortOrder ?? 9999;
         const bo = b.sortOrder ?? 9999;
         if (ao !== bo) return ao - bo;
+        const rw = rankWeight(a.rank) - rankWeight(b.rank);
+        if (rw !== 0) return rw;
         return a.name.localeCompare(b.name);
       });
       return { section, members: list };
