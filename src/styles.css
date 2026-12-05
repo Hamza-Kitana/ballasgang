@@ -1580,11 +1580,17 @@ html[dir="rtl"] .ballas-page-sting-slash {
 
 .ballas-join-hero {
   border: 1.5px solid color-mix(in oklch, var(--color-primary) 55%, white 10%);
-  background: linear-gradient(165deg, oklch(0.22 0.11 305), oklch(0.12 0.06 305));
+  min-height: min(58dvh, 34rem);
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.4),
     0 24px 60px rgba(0, 0, 0, 0.55),
     0 0 48px oklch(0.64 0.28 305 / 0.22);
+}
+
+.ballas-join-hero-wash {
+  background:
+    linear-gradient(180deg, oklch(0.14 0.08 305 / 0.55) 0%, oklch(0.1 0.06 305 / 0.78) 45%, oklch(0.08 0.05 305 / 0.92) 100%),
+    radial-gradient(ellipse at 50% 20%, oklch(0.55 0.28 305 / 0.35), transparent 55%);
 }
 
 .ballas-join-discord {
@@ -1593,12 +1599,22 @@ html[dir="rtl"] .ballas-page-sting-slash {
     0 0 28px oklch(0.64 0.28 305 / 0.25);
 }
 
+.ballas-join-path-line {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    oklch(0.64 0.28 305 / 0.55) 15%,
+    oklch(0.64 0.28 305 / 0.55) 85%,
+    transparent
+  );
+}
+
 .ballas-join-step {
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
-  background: linear-gradient(160deg, oklch(0.24 0.1 305), oklch(0.13 0.06 305));
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(165deg, oklch(0.2 0.09 305 / 0.95), oklch(0.12 0.06 305 / 0.98));
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.4),
-    0 16px 40px rgba(0, 0, 0, 0.5);
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 16px 40px rgba(0, 0, 0, 0.45);
   transition:
     border-color 0.3s ease,
     transform 0.3s ease,
@@ -1611,6 +1627,14 @@ html[dir="rtl"] .ballas-page-sting-slash {
   box-shadow:
     0 20px 48px rgba(0, 0, 0, 0.55),
     0 0 24px oklch(0.64 0.28 305 / 0.22);
+}
+
+.ballas-join-close {
+  border: 1.5px solid color-mix(in oklch, var(--color-primary) 50%, white 8%);
+  background: linear-gradient(120deg, oklch(0.2 0.1 305), oklch(0.12 0.06 305));
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 18px 48px rgba(0, 0, 0, 0.45);
 }
 
 .ballas-live-banner {
