@@ -1,4 +1,5 @@
 import { BallasLogo } from "@/components/ballas/BallasLogo";
+import { PanelChrome } from "@/components/ballas/PanelChrome";
 import { useSiteData } from "@/data/SiteDataProvider";
 import { loc } from "@/data/site-types";
 import { fill, useLanguage } from "@/i18n/LanguageProvider";
@@ -11,30 +12,36 @@ export function JoinPanel() {
   const gangDiscord = data.gang.discord;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="panel-scroll min-h-0 flex-1 pb-2">
-        <div className="mx-auto flex w-full max-w-4xl flex-col items-center px-1 py-2 text-center sm:py-4">
-          {/* Hero apply card — centered */}
-          <section className="ballas-join-hero ballas-rise relative w-full overflow-hidden rounded-[1.75rem] px-5 py-8 sm:px-10 sm:py-12">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,oklch(0.55_0.28_305/0.4),transparent_55%)]" />
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-soft/70 to-transparent" />
-            <div className="pointer-events-none absolute -start-10 top-1/2 h-40 w-40 -translate-y-1/2 rounded-full bg-primary/25 blur-3xl" />
-            <div className="pointer-events-none absolute -end-10 top-1/3 h-40 w-40 rounded-full bg-violet-glow/20 blur-3xl" />
+    <div className="flex h-full w-full min-h-0 flex-col">
+      <PanelChrome
+        eyebrow={t.join.eyebrow}
+        title={t.join.title}
+        subtitle={t.join.subtitle}
+      />
 
-            <div className="relative z-10 flex flex-col items-center">
-              <BallasLogo size="lg" glow />
+      <div className="panel-scroll min-h-0 w-full flex-1 space-y-4 pb-2">
+        <section className="ballas-join-hero ballas-rise relative w-full overflow-hidden rounded-[1.4rem]">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,oklch(0.55_0.28_305/0.45),transparent_55%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_90%_80%,oklch(0.5_0.22_305/0.25),transparent_45%)]" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-soft/70 to-transparent" />
 
-              <p className="mt-5 text-[10px] tracking-[0.32em] text-violet-soft uppercase sm:text-[11px]">
-                {t.join.eyebrow}
-              </p>
-              <h2 className="font-display mt-2 text-[clamp(2.4rem,9vw,4.4rem)] leading-none tracking-[0.05em] text-white text-glow">
-                {t.join.title}
-              </h2>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
+          <div className="relative z-10 grid w-full gap-6 p-5 sm:p-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-8 lg:p-8">
+            <div className="min-w-0 text-start">
+              <div className="flex items-center gap-3">
+                <BallasLogo size="md" glow />
+                <span className="rounded-full border border-primary/40 bg-primary/15 px-3 py-1 text-[10px] tracking-[0.16em] text-violet-soft">
+                  {t.join.eyebrow}
+                </span>
+              </div>
+
+              <h3 className="font-display mt-4 text-[clamp(2rem,5vw,3.4rem)] leading-none tracking-[0.05em] text-white text-glow">
+                {t.join.ctaLead}
+              </h3>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
                 {t.join.ctaBody}
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {t.join.rules.map((rule) => (
                   <span
                     key={rule}
@@ -45,11 +52,20 @@ export function JoinPanel() {
                 ))}
               </div>
 
+              <p className="mt-4 text-[11px] leading-relaxed tracking-[0.06em] text-white/45">
+                {t.join.applyNote}
+              </p>
+            </div>
+
+            <div className="flex w-full flex-col items-stretch justify-center gap-3 rounded-[1.25rem] border border-white/12 bg-black/30 p-4 sm:p-5">
+              <p className="text-[10px] tracking-[0.2em] text-violet-soft uppercase">
+                {gangDiscord}
+              </p>
               <a
                 href={discordUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="ballas-join-discord ballas-home-cta group mt-8 inline-flex w-full max-w-md items-center justify-center gap-3 rounded-full bg-[#5865F2] px-8 py-4 text-base font-bold tracking-[0.12em] text-white transition hover:scale-[1.03] hover:brightness-110 sm:w-auto sm:px-12 sm:py-5 sm:text-lg"
+                className="ballas-join-discord ballas-home-cta group inline-flex w-full items-center justify-center gap-3 rounded-full bg-[#5865F2] px-6 py-4 text-base font-bold tracking-[0.12em] text-white transition hover:scale-[1.02] hover:brightness-110 sm:py-5 sm:text-lg"
               >
                 <DiscordGlyph className="h-6 w-6 shrink-0" />
                 <span>{t.join.discord}</span>
@@ -57,67 +73,72 @@ export function JoinPanel() {
                   →
                 </span>
               </a>
-
-              <p className="mt-3 text-[11px] tracking-[0.14em] text-white/50">{t.join.discordHint}</p>
-              <p className="mt-4 max-w-md text-[11px] leading-relaxed tracking-[0.06em] text-white/40">
-                {t.join.applyNote}
+              <p className="text-center text-[11px] tracking-[0.12em] text-white/50">
+                {t.join.discordHint}
               </p>
             </div>
-          </section>
+          </div>
+        </section>
 
-          {/* Steps */}
-          <section className="mt-8 w-full sm:mt-10">
-            <p className="text-[10px] tracking-[0.28em] text-violet-soft uppercase">{t.join.path}</p>
-            <h3 className="mt-1 font-display text-[clamp(2rem,6vw,3.2rem)] tracking-[0.05em] text-white">
-              {t.join.howTitle}
-            </h3>
-            <p className="mx-auto mt-2 max-w-xl text-sm text-white/60">{t.join.howSubtitle}</p>
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {joinSteps.map((step, index) => (
-                <div
-                  key={step.step}
-                  className="ballas-rise ballas-join-step relative overflow-hidden rounded-[1.35rem] p-4 text-start sm:p-5"
-                  style={{ animationDelay: `${index * 50}ms` }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/40 bg-primary/15 text-2xl leading-none text-primary">
-                      {String(step.step).padStart(2, "0")}
-                    </span>
-                    <span className="rounded-full bg-white/5 px-2.5 py-1 text-[10px] tracking-[0.12em] text-white/50">
-                      {fill(t.join.stepLabel, { step: step.step })}
-                    </span>
-                  </div>
-                  <h4 className="mt-4 text-lg font-bold tracking-wide text-white">
-                    {loc(step.title, locale)}
-                  </h4>
-                  <p className="mt-2 text-sm leading-relaxed text-white/75">
-                    {loc(step.detail, locale)}
-                  </p>
-                </div>
-              ))}
+        <section className="w-full">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0 text-start">
+              <p className="text-[10px] tracking-[0.28em] text-violet-soft uppercase">
+                {t.join.path}
+              </p>
+              <h3 className="font-display mt-1 text-[clamp(1.7rem,4vw,2.6rem)] tracking-[0.05em] text-white">
+                {t.join.howTitle}
+              </h3>
+              <p className="mt-1.5 max-w-3xl text-sm text-white/60">{t.join.howSubtitle}</p>
             </div>
-          </section>
+          </div>
 
-          {/* Bottom clear CTA again */}
-          <a
-            href={discordUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="ballas-rise group mt-8 inline-flex w-full max-w-lg flex-col items-center gap-2 rounded-[1.35rem] border border-primary/45 bg-[oklch(0.16_0.08_305)] px-6 py-6 transition hover:border-violet-glow hover:bg-[oklch(0.2_0.1_305)] sm:mt-10"
-          >
+          <div className="grid w-full gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {joinSteps.map((step, index) => (
+              <div
+                key={step.step}
+                className="ballas-rise ballas-join-step relative w-full overflow-hidden rounded-[1.35rem] p-4 text-start sm:p-5"
+                style={{ animationDelay: `${index * 50}ms` }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/40 bg-primary/15 text-2xl leading-none text-primary">
+                    {String(step.step).padStart(2, "0")}
+                  </span>
+                  <span className="rounded-full bg-white/5 px-2.5 py-1 text-[10px] tracking-[0.12em] text-white/50">
+                    {fill(t.join.stepLabel, { step: step.step })}
+                  </span>
+                </div>
+                <h4 className="mt-4 text-lg font-bold tracking-wide text-white">
+                  {loc(step.title, locale)}
+                </h4>
+                <p className="mt-2 text-sm leading-relaxed text-white/75">
+                  {loc(step.detail, locale)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <a
+          href={discordUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="ballas-rise group flex w-full flex-col items-center justify-between gap-4 rounded-[1.35rem] border border-primary/45 bg-[linear-gradient(120deg,oklch(0.2_0.1_305),oklch(0.14_0.07_305))] px-5 py-5 transition hover:border-violet-glow sm:flex-row sm:px-7 sm:py-6"
+        >
+          <div className="min-w-0 text-center sm:text-start">
             <span className="inline-flex items-center gap-2 text-[11px] tracking-[0.2em] text-violet-soft">
               <DiscordGlyph className="h-4 w-4" />
               {gangDiscord}
             </span>
-            <span className="font-display text-[clamp(1.8rem,5vw,2.6rem)] tracking-[0.06em] text-white">
+            <p className="font-display mt-1 text-[clamp(1.8rem,4vw,2.6rem)] tracking-[0.06em] text-white">
               {t.join.ctaLead}
-            </span>
-            <span className="rounded-full bg-[#5865F2] px-6 py-2.5 text-sm font-bold tracking-[0.14em] text-white transition group-hover:brightness-110">
-              {t.join.discord} →
-            </span>
-          </a>
-        </div>
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#5865F2] px-6 py-3 text-sm font-bold tracking-[0.14em] text-white transition group-hover:brightness-110">
+            {t.join.discord}
+            <span className="rtl:rotate-180">→</span>
+          </span>
+        </a>
       </div>
     </div>
   );

@@ -176,7 +176,7 @@ export function Stage() {
           "relative min-h-0 flex-1 overflow-hidden pb-2",
           tab === "shop" ? "mt-1.5 md:mt-2" : "mt-3 md:mt-4",
           "mb-[5rem] md:mb-0",
-          tab === "members" && "-mx-1 px-1 sm:-mx-2 sm:px-2",
+          (tab === "members" || tab === "join") && "-mx-1 px-1 sm:-mx-2 sm:px-2",
         )}
       >
         <div
