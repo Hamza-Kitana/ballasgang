@@ -31,7 +31,7 @@ import type {
   OrgSectionLayout,
   SiteData,
 } from "@/data/site-types";
-import { defaultOrgSections, fallbackSectionId } from "@/data/site-types";
+import { defaultOrgSections, resolveOrgSectionId } from "@/data/site-types";
 import {
   AdminSelect,
   Field,
@@ -130,24 +130,9 @@ function normalizeSections(list: OrgSection[]): OrgSection[] {
   }));
 }
 
-function resolveMemberSectionId(
-  member: GangMember,
-  sectionIds: Set<string>,
-  lastSectionId: string | undefined,
-) {
-  const raw = member.sectionId?.trim();
-  if (raw && sectionIds.has(raw)) return raw;
-  const byRank = fallbackSectionId(member);
-  if (sectionIds.has(byRank)) return byRank;
-  return lastSectionId;
-}
-
 function buildBoard(sections: OrgSection[], members: GangMember[]): BoardMap {
   const board: BoardMap = {};
   for (const section of sections) board[section.id] = [];
-
-  const sectionIds = new Set(sections.map((s) => s.id));
-  const lastSectionId = sections[sections.length - 1]?.id;
 
   const sorted = [...members].sort((a, b) => {
     const ao = a.sortOrder ?? 9999;
@@ -158,7 +143,7 @@ function buildBoard(sections: OrgSection[], members: GangMember[]): BoardMap {
 
   for (const member of sorted) {
     if (!member.id?.trim()) continue;
-    const target = resolveMemberSectionId(member, sectionIds, lastSectionId);
+    const target = resolveOrgSectionId(member, sections);
     if (!target || !board[target]) continue;
     board[target].push(member.id);
   }
@@ -193,21 +178,24 @@ function applyBoardToMembers(
   return next;
 }
 
-/** Persist missing/invalid sectionId so admin matches the public tree. */
+/** Persist sectionId from rank/tree rules so Boss lands in البوس, OG in الكو بوس. */
 function normalizeMemberPlacement(
   sections: OrgSection[],
   members: GangMember[],
 ): GangMember[] | null {
-  const sectionIds = new Set(sections.map((s) => s.id));
-  const lastSectionId = sections[sections.length - 1]?.id;
   let dirty = false;
 
   const withSections = members.map((member, index) => {
     const id = member.id?.trim() || `m-${index}-${slugFromName(member.name || "member")}`;
-    const raw = member.sectionId?.trim();
-    const sectionId = resolveMemberSectionId(member, sectionIds, lastSectionId);
-    if (!sectionId) return member.id === id && raw ? member : { ...member, id };
-    if (member.id !== id || raw !== sectionId || member.sortOrder === undefined) {
+    const sectionId = resolveOrgSectionId(member, sections);
+    if (!sectionId) {
+      return member.id === id ? member : { ...member, id };
+    }
+    if (
+      member.id !== id ||
+      member.sectionId !== sectionId ||
+      member.sortOrder === undefined
+    ) {
       dirty = true;
     }
     return {
@@ -264,7 +252,6 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
   const [board, setBoard] = useState<BoardMap>({});
   const boardRef = useRef<BoardMap>({});
   const draggingRef = useRef(false);
-  const normalizedRef = useRef(false);
 
   const sections = useMemo(() => {
     const list =
@@ -294,12 +281,11 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     setBoard(next);
   }, [sections, members]);
 
-  // One-shot: write missing sectionId/sortOrder so admin matches the live tree.
+  // Keep Boss in البوس / OG in الكو بوس whenever ranks and sections disagree.
   useEffect(() => {
-    if (normalizedRef.current) return;
+    if (draggingRef.current) return;
     if (sections.length === 0 || members.length === 0) return;
     const fixed = normalizeMemberPlacement(sections, members);
-    normalizedRef.current = true;
     if (fixed) onPatch({ members: fixed });
   }, [sections, members, onPatch]);
 
@@ -446,7 +432,6 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     const fixed =
       normalizeMemberPlacement(defaults, members) ??
       applyBoardToMembers(members, defaults, buildBoard(defaults, members));
-    normalizedRef.current = true;
     onPatch({ orgSections: defaults, members: fixed });
     setOpenSettings(null);
   };

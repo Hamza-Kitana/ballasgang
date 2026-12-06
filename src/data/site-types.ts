@@ -205,11 +205,43 @@ export function defaultOrgSections(): OrgSection[] {
   ];
 }
 
-/** Default org section for a member when CMS has no sectionId yet. */
+/** Default org section id from rank (legacy ids). */
 export function fallbackSectionId(member: GangMember) {
   if (member.rank === "Boss") return "leadership";
   if (member.rank === "OG") return "command";
   return "crew";
+}
+
+/**
+ * Map a member to the right org section.
+ * Boss / Co-Boss (OG) always sit in the featured leadership tiers.
+ * Everyone else keeps an explicit sectionId when valid.
+ */
+export function resolveOrgSectionId(
+  member: GangMember,
+  sections: OrgSection[],
+): string | undefined {
+  const sorted = [...sections].sort((a, b) => a.sortOrder - b.sortOrder);
+  if (sorted.length === 0) return fallbackSectionId(member);
+
+  const featured = sorted.filter((s) => (s.layout ?? "compact") === "featured");
+  const crew =
+    sorted.find((s) => (s.layout ?? "compact") !== "featured") ??
+    sorted[sorted.length - 1];
+
+  if (member.rank === "Boss") {
+    return featured[0]?.id ?? sorted[0]?.id;
+  }
+  if (member.rank === "OG") {
+    return featured[1]?.id ?? featured[0]?.id ?? sorted[1]?.id ?? sorted[0]?.id;
+  }
+
+  const raw = member.sectionId?.trim();
+  if (raw && sorted.some((s) => s.id === raw)) return raw;
+
+  const legacy = fallbackSectionId(member);
+  if (sorted.some((s) => s.id === legacy)) return legacy;
+  return crew?.id;
 }
 
 export type OrgTreeLevel = {
@@ -227,17 +259,12 @@ export function buildOrgTree(
       ? [...orgSections].sort((a, b) => a.sortOrder - b.sortOrder)
       : defaultOrgSections();
 
-  const sectionIds = new Set(sections.map((s) => s.id));
   const buckets = new Map<string, GangMember[]>();
   for (const section of sections) buckets.set(section.id, []);
 
   members.forEach((member, index) => {
-    const raw = member.sectionId?.trim();
-    const sectionId =
-      raw && sectionIds.has(raw) ? raw : fallbackSectionId(member);
-    const target = sectionIds.has(sectionId)
-      ? sectionId
-      : sections[sections.length - 1]?.id;
+    const target =
+      resolveOrgSectionId(member, sections) ?? sections[sections.length - 1]?.id;
     if (!target) return;
     const list = buckets.get(target) ?? [];
     list.push({ ...member, sectionId: target, sortOrder: member.sortOrder ?? index });
