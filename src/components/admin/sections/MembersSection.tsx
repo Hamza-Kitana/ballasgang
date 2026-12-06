@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
   PointerSensor,
   closestCenter,
+  closestCorners,
   pointerWithin,
   useDroppable,
   useSensor,
@@ -30,7 +31,7 @@ import type {
   OrgSectionLayout,
   SiteData,
 } from "@/data/site-types";
-import { defaultOrgSections } from "@/data/site-types";
+import { defaultOrgSections, fallbackSectionId } from "@/data/site-types";
 import {
   AdminSelect,
   Field,
@@ -129,12 +130,24 @@ function normalizeSections(list: OrgSection[]): OrgSection[] {
   }));
 }
 
+function resolveMemberSectionId(
+  member: GangMember,
+  sectionIds: Set<string>,
+  lastSectionId: string | undefined,
+) {
+  const raw = member.sectionId?.trim();
+  if (raw && sectionIds.has(raw)) return raw;
+  const byRank = fallbackSectionId(member);
+  if (sectionIds.has(byRank)) return byRank;
+  return lastSectionId;
+}
+
 function buildBoard(sections: OrgSection[], members: GangMember[]): BoardMap {
   const board: BoardMap = {};
   for (const section of sections) board[section.id] = [];
 
   const sectionIds = new Set(sections.map((s) => s.id));
-  const fallback = sections[sections.length - 1]?.id;
+  const lastSectionId = sections[sections.length - 1]?.id;
 
   const sorted = [...members].sort((a, b) => {
     const ao = a.sortOrder ?? 9999;
@@ -144,14 +157,8 @@ function buildBoard(sections: OrgSection[], members: GangMember[]): BoardMap {
   });
 
   for (const member of sorted) {
-    if (!member.id) continue;
-    const raw = member.sectionId?.trim();
-    const target =
-      raw && sectionIds.has(raw)
-        ? raw
-        : fallback && sectionIds.has(fallback)
-          ? fallback
-          : null;
+    if (!member.id?.trim()) continue;
+    const target = resolveMemberSectionId(member, sectionIds, lastSectionId);
     if (!target || !board[target]) continue;
     board[target].push(member.id);
   }
@@ -159,17 +166,22 @@ function buildBoard(sections: OrgSection[], members: GangMember[]): BoardMap {
   return board;
 }
 
-function applyBoardToMembers(members: GangMember[], board: BoardMap): GangMember[] {
+function applyBoardToMembers(
+  members: GangMember[],
+  sections: OrgSection[],
+  board: BoardMap,
+): GangMember[] {
   const byId = new Map(members.map((m) => [m.id, m]));
   const next: GangMember[] = [];
   const seen = new Set<string>();
 
-  for (const [sectionId, ids] of Object.entries(board)) {
+  for (const section of sections) {
+    const ids = board[section.id] ?? [];
     ids.forEach((id, index) => {
       const member = byId.get(id);
       if (!member || seen.has(id)) return;
       seen.add(id);
-      next.push({ ...member, sectionId, sortOrder: index });
+      next.push({ ...member, sectionId: section.id, sortOrder: index });
     });
   }
 
@@ -179,6 +191,35 @@ function applyBoardToMembers(members: GangMember[], board: BoardMap): GangMember
   }
 
   return next;
+}
+
+/** Persist missing/invalid sectionId so admin matches the public tree. */
+function normalizeMemberPlacement(
+  sections: OrgSection[],
+  members: GangMember[],
+): GangMember[] | null {
+  const sectionIds = new Set(sections.map((s) => s.id));
+  const lastSectionId = sections[sections.length - 1]?.id;
+  let dirty = false;
+
+  const withSections = members.map((member, index) => {
+    const id = member.id?.trim() || `m-${index}-${slugFromName(member.name || "member")}`;
+    const raw = member.sectionId?.trim();
+    const sectionId = resolveMemberSectionId(member, sectionIds, lastSectionId);
+    if (!sectionId) return member.id === id && raw ? member : { ...member, id };
+    if (member.id !== id || raw !== sectionId || member.sortOrder === undefined) {
+      dirty = true;
+    }
+    return {
+      ...member,
+      id,
+      sectionId,
+      sortOrder: member.sortOrder ?? index,
+    };
+  });
+
+  if (!dirty) return null;
+  return applyBoardToMembers(withSections, sections, buildBoard(sections, withSections));
 }
 
 const boardCollision: CollisionDetection = (args) => {
@@ -193,14 +234,13 @@ const boardCollision: CollisionDetection = (args) => {
   }
 
   const pointer = pointerWithin(args);
-  const memberHits = pointer.filter(
-    (hit) =>
-      hit.data.droppableContainer.data.current?.type === "member" ||
-      hit.data.droppableContainer.data.current?.type === "container",
-  );
-  if (memberHits.length > 0) return memberHits;
+  const useful = pointer.filter((hit) => {
+    const t = hit.data.droppableContainer.data.current?.type;
+    return t === "member" || t === "container";
+  });
+  if (useful.length > 0) return useful;
 
-  return closestCenter({
+  return closestCorners({
     ...args,
     droppableContainers: args.droppableContainers.filter((container) => {
       const t = container.data.current?.type;
@@ -221,6 +261,10 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     type: "section" | "member";
     id: string;
   } | null>(null);
+  const [board, setBoard] = useState<BoardMap>({});
+  const boardRef = useRef<BoardMap>({});
+  const draggingRef = useRef(false);
+  const normalizedRef = useRef(false);
 
   const sections = useMemo(() => {
     const list =
@@ -231,7 +275,6 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
   }, [site.orgSections]);
 
   const members = site.members;
-  const board = useMemo(() => buildBoard(sections, members), [sections, members]);
   const sectionIds = sections.map((s) => s.id);
   const sortableSectionIds = sectionIds.map(secKey);
 
@@ -243,12 +286,29 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     return map;
   }, [members]);
 
+  // Keep local board in sync unless mid-drag.
+  useEffect(() => {
+    if (draggingRef.current) return;
+    const next = buildBoard(sections, members);
+    boardRef.current = next;
+    setBoard(next);
+  }, [sections, members]);
+
+  // One-shot: write missing sectionId/sortOrder so admin matches the live tree.
+  useEffect(() => {
+    if (normalizedRef.current) return;
+    if (sections.length === 0 || members.length === 0) return;
+    const fixed = normalizeMemberPlacement(sections, members);
+    normalizedRef.current = true;
+    if (fixed) onPatch({ members: fixed });
+  }, [sections, members, onPatch]);
+
   const editIndex = editId ? members.findIndex((m) => m.id === editId) : -1;
   const current = editIndex >= 0 ? members[editIndex]! : null;
   const open = Boolean(current);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   );
 
   const updateSections = (next: OrgSection[]) => {
@@ -258,7 +318,9 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
   const updateMembers = (next: GangMember[]) => onPatch({ members: next });
 
   const commitBoard = (nextBoard: BoardMap) => {
-    updateMembers(applyBoardToMembers(members, nextBoard));
+    boardRef.current = nextBoard;
+    setBoard(nextBoard);
+    updateMembers(applyBoardToMembers(members, sections, nextBoard));
   };
 
   const patchMember = (patch: Partial<GangMember>) => {
@@ -305,9 +367,10 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     const nextBoard: BoardMap = {};
     for (const s of remaining) nextBoard[s.id] = [...(board[s.id] ?? [])];
     nextBoard[fallback] = [...(nextBoard[fallback] ?? []), ...(board[sectionId] ?? [])];
+    setBoard(nextBoard);
     onPatch({
       orgSections: normalizeSections(remaining),
-      members: applyBoardToMembers(members, nextBoard),
+      members: applyBoardToMembers(members, remaining, nextBoard),
     });
     if (openSettings === sectionId) setOpenSettings(null);
   };
@@ -379,20 +442,23 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
 
   const seedDefaults = () => {
     if (!confirm("إعادة الأقسام الافتراضية (بوس + كو بوس + أعضاء)؟")) return;
-    onPatch({ orgSections: defaultOrgSections() });
+    const defaults = defaultOrgSections();
+    const fixed =
+      normalizeMemberPlacement(defaults, members) ??
+      applyBoardToMembers(members, defaults, buildBoard(defaults, members));
+    normalizedRef.current = true;
+    onPatch({ orgSections: defaults, members: fixed });
     setOpenSettings(null);
   };
 
   const resolveOverContainer = (
+    map: BoardMap,
     overId: UniqueIdentifier,
     overType: string | undefined,
   ) => {
-    if (overType === "member") return findMemberContainer(board, overId);
+    if (overType === "member") return findMemberContainer(map, overId);
     if (overType === "container") return parseCol(overId);
-    if (overType === "section") return parseSec(overId);
-    return (
-      findMemberContainer(board, overId) || parseCol(overId) || parseSec(overId)
-    );
+    return findMemberContainer(map, overId) || parseCol(overId);
   };
 
   const onDragStart = (event: DragStartEvent) => {
@@ -401,6 +467,7 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     const rawId =
       type === "section" ? parseSec(event.active.id) : String(event.active.id);
     if (!rawId) return;
+    draggingRef.current = true;
     setActiveDrag({ type, id: rawId });
   };
 
@@ -409,42 +476,48 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     if (!over || active.data.current?.type !== "member") return;
 
     const activeId = String(active.id);
-    const activeContainer = findMemberContainer(board, activeId);
-    const overContainer = resolveOverContainer(
-      over.id,
-      over.data.current?.type as string | undefined,
-    );
 
-    if (!activeContainer || !overContainer || activeContainer === overContainer) {
-      return;
-    }
+    setBoard((prev) => {
+      const activeContainer = findMemberContainer(prev, activeId);
+      const overContainer = resolveOverContainer(
+        prev,
+        over.id,
+        over.data.current?.type as string | undefined,
+      );
 
-    const activeItems = [...(board[activeContainer] ?? [])];
-    const overItems = [...(board[overContainer] ?? [])];
-    const activeIndex = activeItems.indexOf(activeId);
-    if (activeIndex < 0) return;
+      if (!activeContainer || !overContainer || activeContainer === overContainer) {
+        return prev;
+      }
 
-    let overIndex = overItems.indexOf(String(over.id));
-    if (overIndex < 0) overIndex = overItems.length;
+      const activeItems = [...(prev[activeContainer] ?? [])];
+      const overItems = [...(prev[overContainer] ?? [])];
+      const activeIndex = activeItems.indexOf(activeId);
+      if (activeIndex < 0) return prev;
 
-    activeItems.splice(activeIndex, 1);
-    overItems.splice(overIndex, 0, activeId);
+      let overIndex = overItems.indexOf(String(over.id));
+      if (overIndex < 0) overIndex = overItems.length;
 
-    commitBoard({
-      ...board,
-      [activeContainer]: activeItems,
-      [overContainer]: overItems,
+      activeItems.splice(activeIndex, 1);
+      overItems.splice(overIndex, 0, activeId);
+
+      const next = {
+        ...prev,
+        [activeContainer]: activeItems,
+        [overContainer]: overItems,
+      };
+      boardRef.current = next;
+      return next;
     });
   };
 
   const onDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    setActiveDrag(null);
-    if (!over) return;
-
     const activeType = active.data.current?.type as "section" | "member" | undefined;
+    setActiveDrag(null);
+    draggingRef.current = false;
 
     if (activeType === "section") {
+      if (!over) return;
       const fromId = parseSec(active.id);
       const toId = parseSec(over.id);
       if (!fromId || !toId || fromId === toId) return;
@@ -457,29 +530,36 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
 
     if (activeType !== "member") return;
 
-    const activeId = String(active.id);
-    const activeContainer = findMemberContainer(board, activeId);
-    const overType = over.data.current?.type as string | undefined;
-    const overContainer = resolveOverContainer(over.id, overType);
-    if (!activeContainer || !overContainer) return;
+    let next = boardRef.current;
+    if (over) {
+      const activeId = String(active.id);
+      const activeContainer = findMemberContainer(next, activeId);
+      const overType = over.data.current?.type as string | undefined;
+      const overContainer = resolveOverContainer(next, over.id, overType);
 
-    if (activeContainer === overContainer) {
-      const items = [...(board[activeContainer] ?? [])];
-      const oldIndex = items.indexOf(activeId);
-      const newIndex =
-        overType === "member" ? items.indexOf(String(over.id)) : items.length - 1;
-      if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
-        commitBoard(board);
-        return;
+      if (activeContainer && overContainer && activeContainer === overContainer) {
+        const items = [...(next[activeContainer] ?? [])];
+        const oldIndex = items.indexOf(activeId);
+        const newIndex =
+          overType === "member" ? items.indexOf(String(over.id)) : items.length - 1;
+        if (oldIndex >= 0 && newIndex >= 0 && oldIndex !== newIndex) {
+          next = {
+            ...next,
+            [activeContainer]: arrayMove(items, oldIndex, newIndex),
+          };
+        }
       }
-      commitBoard({
-        ...board,
-        [activeContainer]: arrayMove(items, oldIndex, newIndex),
-      });
-      return;
     }
 
-    commitBoard(board);
+    commitBoard(next);
+  };
+
+  const onDragCancel = () => {
+    draggingRef.current = false;
+    setActiveDrag(null);
+    const reset = buildBoard(sections, members);
+    boardRef.current = reset;
+    setBoard(reset);
   };
 
   const activeMember =
@@ -511,7 +591,7 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
           onDragStart={onDragStart}
           onDragOver={onDragOver}
           onDragEnd={onDragEnd}
-          onDragCancel={() => setActiveDrag(null)}
+          onDragCancel={onDragCancel}
         >
           <SortableContext
             items={sortableSectionIds}
@@ -525,6 +605,7 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
                   index={index}
                   memberIds={board[section.id] ?? []}
                   membersById={memberById}
+                  dragType={activeDrag?.type ?? null}
                   settingsOpen={openSettings === section.id}
                   onToggleSettings={() =>
                     setOpenSettings((prev) =>
@@ -806,6 +887,7 @@ type SortableSectionCardProps = {
   index: number;
   memberIds: string[];
   membersById: Map<string, GangMember>;
+  dragType: "section" | "member" | null;
   settingsOpen: boolean;
   onToggleSettings: () => void;
   onPatchSection: (patch: Partial<OrgSection>) => void;
@@ -820,6 +902,7 @@ function SortableSectionCard({
   index,
   memberIds,
   membersById,
+  dragType,
   settingsOpen,
   onToggleSettings,
   onPatchSection,
@@ -839,6 +922,7 @@ function SortableSectionCard({
   } = useSortable({
     id: secKey(section.id),
     data: { type: "section", sectionId: section.id },
+    disabled: dragType === "member",
   });
 
   const { setNodeRef: setDropRef, isOver } = useDroppable({
@@ -960,6 +1044,8 @@ function SortableSectionCard({
                 <SortableMemberRow
                   key={id}
                   member={member}
+                  sectionId={section.id}
+                  disabled={dragType === "section"}
                   onEdit={() => onEditMember(id)}
                   onRemove={() => onRemoveMember(id)}
                 />
@@ -974,10 +1060,14 @@ function SortableSectionCard({
 
 function SortableMemberRow({
   member,
+  sectionId,
+  disabled,
   onEdit,
   onRemove,
 }: {
   member: GangMember;
+  sectionId: string;
+  disabled?: boolean;
   onEdit: () => void;
   onRemove: () => void;
 }) {
@@ -991,7 +1081,8 @@ function SortableMemberRow({
     isDragging,
   } = useSortable({
     id: member.id,
-    data: { type: "member", sectionId: member.sectionId },
+    data: { type: "member", sectionId },
+    disabled,
   });
 
   const style = {

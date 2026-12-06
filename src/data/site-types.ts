@@ -205,7 +205,8 @@ export function defaultOrgSections(): OrgSection[] {
   ];
 }
 
-function fallbackSectionId(member: GangMember) {
+/** Default org section for a member when CMS has no sectionId yet. */
+export function fallbackSectionId(member: GangMember) {
   if (member.rank === "Boss") return "leadership";
   if (member.rank === "OG") return "command";
   return "crew";
