@@ -31,7 +31,11 @@ import type {
   OrgSectionLayout,
   SiteData,
 } from "@/data/site-types";
-import { defaultOrgSections, resolveOrgSectionId } from "@/data/site-types";
+import {
+  defaultOrgSections,
+  resolveOrgSectionId,
+  suggestedSectionIdForRank,
+} from "@/data/site-types";
 import {
   AdminSelect,
   Field,
@@ -178,26 +182,25 @@ function applyBoardToMembers(
   return next;
 }
 
-/** Fix missing ids + Boss/OG section placement without rewriting stable rows. */
+/** Fix missing ids / invalid sectionIds only — never override a valid drag target. */
 function normalizeMemberPlacement(
   sections: OrgSection[],
   members: GangMember[],
 ): GangMember[] | null {
+  const validIds = new Set(sections.map((s) => s.id));
   let dirty = false;
 
   const withSections = members.map((member, index) => {
     const id = member.id?.trim() || `m-${index}-${slugFromName(member.name || "member")}`;
-    const sectionId = resolveOrgSectionId({ ...member, id }, sections);
-    if (!sectionId) {
-      if (member.id === id) return member;
-      dirty = true;
-      return { ...member, id };
-    }
-    if (member.id !== id || member.sectionId !== sectionId) {
-      dirty = true;
-      return { ...member, id, sectionId };
-    }
-    return member;
+    const raw = member.sectionId?.trim();
+    const sectionId =
+      raw && validIds.has(raw)
+        ? raw
+        : resolveOrgSectionId({ ...member, id, sectionId: undefined }, sections);
+
+    if (member.id === id && member.sectionId === sectionId) return member;
+    dirty = true;
+    return sectionId ? { ...member, id, sectionId } : { ...member, id };
   });
 
   if (!dirty) return null;
@@ -250,7 +253,6 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
   const [board, setBoard] = useState<BoardMap>({});
   const boardRef = useRef<BoardMap>({});
   const draggingRef = useRef(false);
-  const placementSyncRef = useRef<string>("");
 
   const sections = useMemo(() => {
     const list =
@@ -283,19 +285,6 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
     if (nextFp !== prevFp) setBoard(next);
   }, [sections, members]);
 
-  // One-shot persist for Boss/OG placement — guarded so it cannot loop.
-  useEffect(() => {
-    if (draggingRef.current) return;
-    if (sections.length === 0 || members.length === 0) return;
-    const fixed = normalizeMemberPlacement(sections, members);
-    if (!fixed) return;
-    const key = fixed.map((m) => `${m.id}:${m.sectionId}`).join("|");
-    const currentKey = members.map((m) => `${m.id}:${m.sectionId}`).join("|");
-    if (key === currentKey || key === placementSyncRef.current) return;
-    placementSyncRef.current = key;
-    onPatch({ members: fixed });
-  }, [sections, members, onPatch]);
-
   const editIndex = editId ? members.findIndex((m) => m.id === editId) : -1;
   const current = editIndex >= 0 ? members[editIndex]! : null;
   const open = Boolean(current);
@@ -325,7 +314,7 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
         merged.id = slugFromName(merged.name);
       }
       if (patch.rank !== undefined) {
-        const sectionId = resolveOrgSectionId(merged, sections);
+        const sectionId = suggestedSectionIdForRank(merged.rank, sections);
         if (sectionId) merged.sectionId = sectionId;
       }
       return merged;

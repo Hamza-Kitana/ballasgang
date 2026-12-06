@@ -213,9 +213,9 @@ export function fallbackSectionId(member: GangMember) {
 }
 
 /**
- * Map a member to the right org section.
- * Boss / Co-Boss (OG) always sit in the featured leadership tiers.
- * Everyone else keeps an explicit sectionId when valid.
+ * Map a member to an org section.
+ * Explicit sectionId always wins (so admin drag-and-drop sticks).
+ * Rank is only a fallback when sectionId is missing or invalid.
  */
 export function resolveOrgSectionId(
   member: GangMember,
@@ -223,6 +223,9 @@ export function resolveOrgSectionId(
 ): string | undefined {
   const sorted = [...sections].sort((a, b) => a.sortOrder - b.sortOrder);
   if (sorted.length === 0) return fallbackSectionId(member);
+
+  const raw = member.sectionId?.trim();
+  if (raw && sorted.some((s) => s.id === raw)) return raw;
 
   const featured = sorted.filter((s) => (s.layout ?? "compact") === "featured");
   const crew =
@@ -236,11 +239,28 @@ export function resolveOrgSectionId(
     return featured[1]?.id ?? featured[0]?.id ?? sorted[1]?.id ?? sorted[0]?.id;
   }
 
-  const raw = member.sectionId?.trim();
-  if (raw && sorted.some((s) => s.id === raw)) return raw;
-
   const legacy = fallbackSectionId(member);
   if (sorted.some((s) => s.id === legacy)) return legacy;
+  return crew?.id;
+}
+
+/** Suggested section when changing rank in the admin editor. */
+export function suggestedSectionIdForRank(
+  rank: GangMember["rank"],
+  sections: OrgSection[],
+): string | undefined {
+  const sorted = [...sections].sort((a, b) => a.sortOrder - b.sortOrder);
+  if (sorted.length === 0) return fallbackSectionId({ rank } as GangMember);
+
+  const featured = sorted.filter((s) => (s.layout ?? "compact") === "featured");
+  const crew =
+    sorted.find((s) => (s.layout ?? "compact") !== "featured") ??
+    sorted[sorted.length - 1];
+
+  if (rank === "Boss") return featured[0]?.id ?? sorted[0]?.id;
+  if (rank === "OG") {
+    return featured[1]?.id ?? featured[0]?.id ?? sorted[1]?.id ?? sorted[0]?.id;
+  }
   return crew?.id;
 }
 
