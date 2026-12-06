@@ -178,7 +178,7 @@ function applyBoardToMembers(
   return next;
 }
 
-/** Persist sectionId from rank/tree rules so Boss lands in البوس, OG in الكو بوس. */
+/** Fix missing ids + Boss/OG section placement without rewriting stable rows. */
 function normalizeMemberPlacement(
   sections: OrgSection[],
   members: GangMember[],
@@ -187,27 +187,25 @@ function normalizeMemberPlacement(
 
   const withSections = members.map((member, index) => {
     const id = member.id?.trim() || `m-${index}-${slugFromName(member.name || "member")}`;
-    const sectionId = resolveOrgSectionId(member, sections);
+    const sectionId = resolveOrgSectionId({ ...member, id }, sections);
     if (!sectionId) {
-      return member.id === id ? member : { ...member, id };
-    }
-    if (
-      member.id !== id ||
-      member.sectionId !== sectionId ||
-      member.sortOrder === undefined
-    ) {
+      if (member.id === id) return member;
       dirty = true;
+      return { ...member, id };
     }
-    return {
-      ...member,
-      id,
-      sectionId,
-      sortOrder: member.sortOrder ?? index,
-    };
+    if (member.id !== id || member.sectionId !== sectionId) {
+      dirty = true;
+      return { ...member, id, sectionId };
+    }
+    return member;
   });
 
   if (!dirty) return null;
   return applyBoardToMembers(withSections, sections, buildBoard(sections, withSections));
+}
+
+function boardFingerprint(board: BoardMap, sectionIds: string[]) {
+  return sectionIds.map((id) => `${id}:${(board[id] ?? []).join(",")}`).join("|");
 }
 
 const boardCollision: CollisionDetection = (args) => {
@@ -252,6 +250,7 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
   const [board, setBoard] = useState<BoardMap>({});
   const boardRef = useRef<BoardMap>({});
   const draggingRef = useRef(false);
+  const placementSyncRef = useRef<string>("");
 
   const sections = useMemo(() => {
     const list =
@@ -276,17 +275,25 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
   // Keep local board in sync unless mid-drag.
   useEffect(() => {
     if (draggingRef.current) return;
+    const ids = sections.map((s) => s.id);
     const next = buildBoard(sections, members);
+    const nextFp = boardFingerprint(next, ids);
+    const prevFp = boardFingerprint(boardRef.current, ids);
     boardRef.current = next;
-    setBoard(next);
+    if (nextFp !== prevFp) setBoard(next);
   }, [sections, members]);
 
-  // Keep Boss in البوس / OG in الكو بوس whenever ranks and sections disagree.
+  // One-shot persist for Boss/OG placement — guarded so it cannot loop.
   useEffect(() => {
     if (draggingRef.current) return;
     if (sections.length === 0 || members.length === 0) return;
     const fixed = normalizeMemberPlacement(sections, members);
-    if (fixed) onPatch({ members: fixed });
+    if (!fixed) return;
+    const key = fixed.map((m) => `${m.id}:${m.sectionId}`).join("|");
+    const currentKey = members.map((m) => `${m.id}:${m.sectionId}`).join("|");
+    if (key === currentKey || key === placementSyncRef.current) return;
+    placementSyncRef.current = key;
+    onPatch({ members: fixed });
   }, [sections, members, onPatch]);
 
   const editIndex = editId ? members.findIndex((m) => m.id === editId) : -1;
@@ -316,6 +323,10 @@ export function MembersSection({ site, onPatch }: MembersSectionProps) {
       const merged = { ...m, ...patch };
       if (patch.name !== undefined && !merged.id.trim()) {
         merged.id = slugFromName(merged.name);
+      }
+      if (patch.rank !== undefined) {
+        const sectionId = resolveOrgSectionId(merged, sections);
+        if (sectionId) merged.sectionId = sectionId;
       }
       return merged;
     });
